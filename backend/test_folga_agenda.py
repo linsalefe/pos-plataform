@@ -10,7 +10,8 @@ O QUE ESTE TESTE PROVA
   2. com AGENDAMENTO_FOLGA_MIN=0 volta o comportamento antigo: 11:15 e 13:30 reaparecem
   3. agendamento NOSSO (não só box da Exact) também ganha folga
   4. env inválido ou negativo cai no padrão de 30
-  5. consultoras.json de produção: desde 30/11/2026, 10:00–19:00 contínuo, 40/40, 13 posições
+  5. consultoras.json de produção: 40/40 contínuo. Amorim 10:00–19:00 (13 posições), Rodrigues
+     09:00–18:30 (14 posições) desde 01/12/2026
      (o almoço vem do Google)
 """
 import asyncio
@@ -139,7 +140,16 @@ async def main():
         disponibilidade.invalidar_cache()
 
     # ======================================================================================
-    print("\n5. consultoras.json de produção: 10:00–19:00 contínuo, 40/40 (30/11/2026)")
+    print("\n5. consultoras.json de produção: 40/40 contínuo (01/12/2026)")
+    # Expediente por consultora desde 01/12/2026: Amorim 10:00–19:00, Rodrigues 09:00–18:30.
+    grade_esperada = {
+        "comercial@cenatcursos.com.br":
+            ["10:00", "10:40", "11:20", "12:00", "12:40", "13:20", "14:00", "14:40",
+             "15:20", "16:00", "16:40", "17:20", "18:00"],
+        "processoseletivo@cenatcursos.com.br":
+            ["09:00", "09:40", "10:20", "11:00", "11:40", "12:20", "13:00", "13:40",
+             "14:20", "15:00", "15:40", "16:20", "17:00", "17:40"],
+    }
     caminho = os.path.join(os.path.dirname(os.path.abspath(__file__)), "consultoras.json")
     os.environ["AGENDAMENTO_CONSULTORAS_PATH"] = caminho
     try:
@@ -147,9 +157,7 @@ async def main():
         checa("duas consultoras", len(equipe), 2)
         for c in equipe:
             horas = [s.inicio.strftime("%H:%M") for s in c.grade.slots_do_dia(date(2026, 10, 15))]
-            checa(f"{c.nome_exibicao}: grade de quinta", horas,
-                  ["10:00", "10:40", "11:20", "12:00", "12:40", "13:20", "14:00", "14:40",
-                   "15:20", "16:00", "16:40", "17:20", "18:00"])
+            checa(f"{c.nome_exibicao}: grade de quinta", horas, grade_esperada[c.email])
             checa(f"{c.nome_exibicao}: nada no sábado",
                   c.grade.slots_do_dia(date(2026, 10, 17)), [])
     finally:

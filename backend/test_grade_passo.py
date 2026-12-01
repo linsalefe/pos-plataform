@@ -12,7 +12,8 @@ O QUE ESTE TESTE PROVA
   4. `passo_min` inválido (texto, 0, < 5, None) cai no padrão = duração, com aviso
   5. folga 0: o slot que termina exatamente no início de um bloco do Google, ou começa
      exatamente no fim dele, é oferecido; o que cruza o bloco não é
-  6. consultoras.json de produção: 10:00–19:00 contínuo seg–sex nas duas, sem almoço fixo
+  6. consultoras.json de produção: contínuo seg–sex, sem almoço fixo. Amorim 10:00–19:00 (13
+     posições), Rodrigues 09:00–18:30 (14 posições) desde 01/12/2026
 """
 import asyncio
 import io
@@ -155,20 +156,24 @@ async def main():
         disponibilidade.invalidar_cache()
 
     # ======================================================================================
-    print("\n6. consultoras.json de produção: 10:00–19:00 contínuo, sem almoço fixo")
+    print("\n6. consultoras.json de produção: contínuo, sem almoço fixo (01/12/2026)")
+    # Expediente por consultora desde 01/12/2026 (pedido do Álefe).
+    expediente = {"comercial@cenatcursos.com.br": (("10:00", "19:00"), 13),
+                  "processoseletivo@cenatcursos.com.br": (("09:00", "18:30"), 14)}
     caminho = os.path.join(os.path.dirname(os.path.abspath(__file__)), "consultoras.json")
     os.environ["AGENDAMENTO_CONSULTORAS_PATH"] = caminho
     try:
         equipe = equipe_mod.recarregar()
         checa("duas consultoras", len(equipe), 2)
         for c in equipe:
+            janela, posicoes = expediente[c.email]
             for dia_semana in range(5):
                 checa(f"{c.nome_exibicao}: dia {dia_semana} contínuo",
                       [(i.strftime("%H:%M"), f.strftime("%H:%M"))
                        for i, f in c.grade.janelas.get(dia_semana, [])],
-                      [("10:00", "19:00")])
-            checa(f"{c.nome_exibicao}: 13 posições na quarta",
-                  len(c.grade.slots_do_dia(date(2026, 12, 2))), 13)
+                      [janela])
+            checa(f"{c.nome_exibicao}: {posicoes} posições na quarta",
+                  len(c.grade.slots_do_dia(date(2026, 12, 2))), posicoes)
             checa(f"{c.nome_exibicao}: nada no sábado",
                   c.grade.slots_do_dia(date(2026, 12, 5)), [])
     finally:

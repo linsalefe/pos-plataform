@@ -992,7 +992,7 @@ def dias_da_oferta(dias: list[str], agora: datetime) -> list[tuple[str, str]]:
     que TEM horário livre. HOJE E AMANHÃ, pela data de SP; sem horário nos dois, os 2 próximos
     dias úteis seguintes (decisão Álefe 07/10). Vazio = não há o que oferecer.
 
-    O alcance é o da grade (`AGENDAMENTO_JANELA_DIAS`, 4 em produção): numa sexta à noite os
+    O alcance é o da grade (`AGENDAMENTO_JANELA_DIAS`, 3 em produção desde 01/12/2026): numa sexta à noite os
     "2 próximos dias úteis" podem ser só a segunda, porque a terça está fora da janela que
     `slot_por_id` aceita. Oferecer o que a grade não agenda seria pior.
 
