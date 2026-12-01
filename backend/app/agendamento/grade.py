@@ -69,9 +69,30 @@ gente fala com você nos próximos dias", e uma janela que anda para trás no fi
 a oferta de sexta ser mais longa que a de segunda, sem que ninguém tenha pedido.
 
 ------------------------------------------------------------------------------------------
+MODO DIAS ÚTEIS (01/12/2026)
+------------------------------------------------------------------------------------------
+Pedido da Isa (Slack 01/12): fechar em D+2 contando DIAS ÚTEIS, com escassez no sábado.
+Com `AGENDAMENTO_JANELA_MODO=uteis`, `janela_dias` passa a contar dias úteis (seg–sex) a
+partir de hoje, hoje incluído se for útil, e `AGENDAMENTO_JANELA_DIAS_SABADO` troca o número
+só no sábado. Com 3 e sábado 2:
+
+    segunda  -> seg, ter, qua        sexta    -> sex, seg, ter
+    terça    -> ter, qua, qui        sábado   -> seg, ter          (escassez)
+    quarta   -> qua, qui, sex        domingo  -> seg, ter, qua
+    quinta   -> qui, sex, seg
+
+Feriado não existe aqui: um feriado em dia de semana conta como dia útil e aparece sem
+horário (o Google da consultora deve estar ocupado). Hoje sem horário restante (sexta às
+17h) continua contando como um dos dias — sexta à noite vê só seg e ter, como no pedido.
+
+Sem `AGENDAMENTO_JANELA_MODO` (ou com `corridos`) nada muda: dias corridos, como acima.
+
+------------------------------------------------------------------------------------------
 COMO CONFIGURAR
 ------------------------------------------------------------------------------------------
     AGENDAMENTO_JANELA_DIAS=3                          # dias corridos, hoje incluído
+    AGENDAMENTO_JANELA_MODO=uteis                      # opcional: conta dias úteis
+    AGENDAMENTO_JANELA_DIAS_SABADO=2                   # opcional, só no modo uteis
     AGENDAMENTO_GRADE_JSON='{"duracao_min": 40, "passo_min": 20, ...}'  # JSON inline
     AGENDAMENTO_GRADE_PATH=/etc/cenat/grade.json       # caminho de arquivo
 
@@ -142,6 +163,36 @@ def _janela_dias(cfg: dict) -> int:
     return dias
 
 
+MODOS_JANELA = ("corridos", "uteis")
+SABADO = 5
+
+
+def _janela_modo() -> str:
+    """`AGENDAMENTO_JANELA_MODO`: `corridos` (padrão) ou `uteis`. Valor ruim cai em corridos."""
+    bruto = (os.getenv("AGENDAMENTO_JANELA_MODO") or "corridos").strip().lower()
+    if bruto not in MODOS_JANELA:
+        print(f"⚠️ agendamento: AGENDAMENTO_JANELA_MODO={bruto!r} não é "
+              f"{' nem '.join(MODOS_JANELA)}. Usando corridos.")
+        return "corridos"
+    return bruto
+
+
+def _janela_dias_sabado(padrao: int) -> int:
+    """`AGENDAMENTO_JANELA_DIAS_SABADO`; ausente ou inválido = o mesmo número dos outros dias."""
+    bruto = os.getenv("AGENDAMENTO_JANELA_DIAS_SABADO")
+    if bruto is None:
+        return padrao
+    try:
+        dias = int(bruto)
+    except ValueError:
+        dias = 0
+    if dias < 1:
+        print(f"⚠️ agendamento: AGENDAMENTO_JANELA_DIAS_SABADO={bruto!r} inválido. "
+              f"Usando {padrao}.")
+        return padrao
+    return dias
+
+
 # Abaixo disso o passo geraria dezenas de posições por hora sem ganho nenhum, e um `0` faria o
 # `while` de `slots_do_dia` girar para sempre.
 PASSO_MIN_MINIMO = 5
@@ -195,6 +246,8 @@ class Grade:
         self.passo = _passo(cfg, self.duracao)
         self.antecedencia = timedelta(hours=float(cfg["antecedencia_min_horas"]))
         self.janela_dias = _janela_dias(cfg)
+        self.janela_modo = _janela_modo()
+        self.janela_dias_sabado = _janela_dias_sabado(self.janela_dias)
         if "horizonte_dias" in cfg:
             # Chave morta desde 25/08/2026. Avisa em vez de ignorar calado: quem a deixou na
             # config acredita estar ofertando 14 dias, e vai ver 3.
@@ -222,6 +275,21 @@ class Grade:
                 cursor += self.passo
         return saida
 
+    def datas_da_janela(self, hoje: date) -> list[date]:
+        """As datas que a janela alcança a partir de `hoje`. Ver "MODO DIAS ÚTEIS"."""
+        if self.janela_modo != "uteis":
+            # `range(janela_dias)`, sem `+1`: a contagem é de DIAS DE CALENDÁRIO com hoje
+            # dentro, então 3 é hoje (offset 0), amanhã e depois.
+            return [hoje + timedelta(days=offset) for offset in range(self.janela_dias)]
+        quantos = self.janela_dias_sabado if hoje.weekday() == SABADO else self.janela_dias
+        datas: list[date] = []
+        dia = hoje
+        while len(datas) < quantos:
+            if dia.weekday() < SABADO:
+                datas.append(dia)
+            dia += timedelta(days=1)
+        return datas
+
     def slots_candidatos(self, *, agora: datetime | None = None) -> list[Slot]:
         """Slots da janela que respeitam a antecedência mínima. Ainda SEM subtrair ocupação.
 
@@ -235,11 +303,8 @@ class Grade:
         agora = agora or agora_sp()
         corte = agora + self.antecedencia
         saida: list[Slot] = []
-        # `range(janela_dias)`, sem `+1`: a contagem é de DIAS DE CALENDÁRIO com hoje dentro,
-        # então 3 é hoje (offset 0), amanhã e depois. O antigo `horizonte_dias` contava
-        # offsets a partir de hoje e por isso precisava do `+1`.
-        for offset in range(self.janela_dias):
-            for slot in self.slots_do_dia(agora.date() + timedelta(days=offset)):
+        for dia in self.datas_da_janela(agora.date()):
+            for slot in self.slots_do_dia(dia):
                 if slot.inicio >= corte:
                     saida.append(slot)
         return saida
