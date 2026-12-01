@@ -239,7 +239,7 @@ export default function AgendarPorToken() {
   return (
     <Moldura>
       <Topo titulo={dados?.nome ? `Vamos marcar, ${dados.nome.split(' ')[0]}?` : 'Vamos marcar sua conversa?'}
-            sub="A conversa dura 45 minutos e acontece online, no horário de Brasília." />
+            sub="A conversa dura cerca de 15 minutos, por ligação, no horário de Brasília." />
 
       <div className="px-6 py-7 sm:px-10 sm:py-9">
         {dados?.curso && (

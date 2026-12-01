@@ -52,6 +52,10 @@ DUPLO_CLIQUE = "duplo_clique"
 # Telefone com reunião Vigente e futura em `reuniao_status`: a LP devolve a reunião
 # existente em vez de criar lead e box (agendamento/trava.py). `erro` traz o meeting_id.
 JA_AGENDADO = "ja_agendado"
+# Mesmo telefone + mesmo subSource com lead criado nas últimas 24 h: o /lead devolve o lead
+# existente em vez de um segundo `LeadsAdd` (agendar.lead_recente). `erro` traz o lead e o #id
+# reaproveitados. Medido em 30/11/2026: 107 leads repetidos em 30 dias, 106 deles /lead→/lead.
+LEAD_REPETIDO = "lead_repetido"
 SLOT_INVALIDO = "slot_invalido"
 SLOT_OCUPADO = "slot_ocupado"
 LEAD_NAO_ENCONTRADO = "lead_nao_encontrado"

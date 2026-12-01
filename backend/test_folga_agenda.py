@@ -10,7 +10,8 @@ O QUE ESTE TESTE PROVA
   2. com AGENDAMENTO_FOLGA_MIN=0 volta o comportamento antigo: 11:15 e 13:30 reaparecem
   3. agendamento NOSSO (não só box da Exact) também ganha folga
   4. env inválido ou negativo cai no padrão de 30
-  5. consultoras.json de produção: duas janelas por dia (almoço 12:00–13:30) nas duas
+  5. consultoras.json de produção: desde 30/11/2026, 10:00–19:00 contínuo, 40/40, 13 posições
+     (o almoço vem do Google)
 """
 import asyncio
 import json
@@ -33,14 +34,16 @@ falhas = []
 AGORA = datetime(2026, 10, 14, 7, 0)
 DIA = AGORA.date()
 
+# `duracao_min: 45` fixado desde 30/11/2026, quando o padrão virou 40: este teste é sobre a
+# folga, e as contas abaixo foram feitas na grade de 45.
 # Duas grades de passo 45 que, juntas, têm os quatro slots do enunciado:
 #   Ana 09:00–18:30 -> ... 10:30 11:15 12:00 12:45 13:30 14:15 ...
 #   Bia 10:00–19:00 -> ... 10:45 11:30 12:15 13:00 13:45 14:30 ...
 EQUIPE = json.dumps([
     {"email": "ana@cenatcursos.com.br", "nome_exibicao": "Ana",
-     "grade": {"janelas": {"2": [["09:00", "18:30"]]}}},
+     "grade": {"duracao_min": 45, "janelas": {"2": [["09:00", "18:30"]]}}},
     {"email": "bia@cenatcursos.com.br", "nome_exibicao": "Bia",
-     "grade": {"janelas": {"2": [["10:00", "19:00"]]}}},
+     "grade": {"duracao_min": 45, "janelas": {"2": [["10:00", "19:00"]]}}},
 ])
 
 BLOCO = [{"start": para_exact(datetime.combine(DIA, datetime.min.time()).replace(hour=12)),
@@ -136,7 +139,7 @@ async def main():
         disponibilidade.invalidar_cache()
 
     # ======================================================================================
-    print("\n5. consultoras.json de produção: almoço 12:00–13:30 nas duas")
+    print("\n5. consultoras.json de produção: 10:00–19:00 contínuo, 40/40 (30/11/2026)")
     caminho = os.path.join(os.path.dirname(os.path.abspath(__file__)), "consultoras.json")
     os.environ["AGENDAMENTO_CONSULTORAS_PATH"] = caminho
     try:
@@ -145,8 +148,8 @@ async def main():
         for c in equipe:
             horas = [s.inicio.strftime("%H:%M") for s in c.grade.slots_do_dia(date(2026, 10, 15))]
             checa(f"{c.nome_exibicao}: grade de quinta", horas,
-                  ["10:00", "10:45", "13:30", "14:15", "15:00", "15:45", "16:30", "17:15",
-                   "18:00"])
+                  ["10:00", "10:40", "11:20", "12:00", "12:40", "13:20", "14:00", "14:40",
+                   "15:20", "16:00", "16:40", "17:20", "18:00"])
             checa(f"{c.nome_exibicao}: nada no sábado",
                   c.grade.slots_do_dia(date(2026, 10, 17)), [])
     finally:

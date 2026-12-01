@@ -235,6 +235,9 @@
       corpo.slot = slotSel;
       // Só no /agendar. No /lead ele não faria sentido: aquela rota CRIA lead, e mandar um
       // id existente para ela criaria um segundo cadastro — o oposto do que queremos.
+      // Desde 30/11/2026 o BACKEND segura a repetição: o /lead e o /agendar sem leadId
+      // reaproveitam o lead do mesmo telefone + mesma origem criado nas últimas 24 h
+      // (agendar.lead_recente). Este fallback sem leadId deixou de gerar lead duplicado.
       if (LEAD_ID) { corpo.leadId = LEAD_ID; }
     }
 

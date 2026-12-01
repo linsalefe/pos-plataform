@@ -51,6 +51,15 @@ distinção, porque `lead_id` preenchido tem a mesma cara nos dois caminhos.
 
 O caminho SEM `lead_id` continua idêntico ao que sempre foi — a LP de Mulheridades usa ele.
 
+**O backend segura a repetição sozinho desde 30/11/2026** (`lead_recente`). O `?lead=` da URL
+só vai para o `/agendar`; quando a grade está vazia, o obrigado.html cai no "deixe seu
+contato" e chama `/lead` SEM ele, e a pessoa virava dois leads em 13 a 60 s (107 casos em
+30 dias). Agora as rotas públicas `/lead` e `/agendar` sem `leadId` procuram, antes de criar,
+uma linha com o mesmo telefone (todas as grafias), o mesmo subSource e lead criado nas
+últimas `AGENDAMENTO_LEAD_REPETIDO_HORAS` (24; 0 desliga) e reaproveitam o lead. Subsource
+diferente é outra pós, outra aplicação: cria. A regra mora nas ROTAS e não em `agendar`,
+pela mesma razão da trava: agente, no-show e remarcação passam `lead_id` e não mudam.
+
 ------------------------------------------------------------------------------------------
 QUAL CONSULTORA ATENDE, E POR QUE O 409 FICOU MAIS RARO
 ------------------------------------------------------------------------------------------
@@ -130,6 +139,59 @@ STAGE_AGENDADOS = "Agendados"
 # intenções. Protege o que o `BoxesAdd` não protege: ele barra o mesmo HORÁRIO, não a mesma
 # PESSOA pegando dois horários diferentes em dois cliques.
 JANELA_DUPLO_CLIQUE = timedelta(seconds=90)
+
+
+# Janela do lead repetido (ver "FLUXO DE DUAS ETAPAS" no cabeçalho). Em horas; 0 desliga.
+LEAD_REPETIDO_HORAS_PADRAO = 24
+
+
+def janela_lead_repetido() -> timedelta | None:
+    """`AGENDAMENTO_LEAD_REPETIDO_HORAS`, lido a cada chamada. None = desligado.
+
+    Inválido ou negativo cai no padrão com aviso: um typo no env não pode religar a
+    duplicidade em silêncio, nem desligá-la.
+    """
+    bruto = os.getenv("AGENDAMENTO_LEAD_REPETIDO_HORAS")
+    if bruto is None or not bruto.strip():
+        return timedelta(hours=LEAD_REPETIDO_HORAS_PADRAO)
+    try:
+        horas = float(bruto)
+    except ValueError:
+        horas = -1
+    if horas < 0:
+        print(f"⚠️ agendamento: AGENDAMENTO_LEAD_REPETIDO_HORAS={bruto!r} inválido. "
+              f"Usando {LEAD_REPETIDO_HORAS_PADRAO}.")
+        horas = LEAD_REPETIDO_HORAS_PADRAO
+    if horas == 0:
+        return None
+    return timedelta(hours=horas)
+
+
+async def lead_recente(db: AsyncSession, telefone: str,
+                       sub_source: str) -> Agendamento | None:
+    """A linha mais recente com lead do mesmo telefone e do mesmo subSource, dentro da janela.
+
+    `passo` fora de `falhou/iniciado/recusado`: só conta lead que existe de verdade (a linha
+    `recusado` nunca tem `lead_id`, e `falhou` pode ter lead que a Exact recusou). Chamado
+    SÓ pelas rotas públicas — ver o cabeçalho.
+    """
+    janela = janela_lead_repetido()
+    if janela is None:
+        return None
+    formas = formas_gravadas(telefone)
+    if not formas or not sub_source:
+        return None
+    res = await db.execute(
+        select(Agendamento)
+        .where(Agendamento.telefone.in_(formas),
+               Agendamento.sub_source == sub_source,
+               Agendamento.lead_id.is_not(None),
+               Agendamento.passo.notin_([PASSO_FALHOU, PASSO_INICIADO, PASSO_RECUSADO]),
+               Agendamento.created_at >= agora_sp() - janela)
+        .order_by(Agendamento.created_at.desc())
+        .limit(1)
+    )
+    return res.scalar_one_or_none()
 
 
 def funil_destino() -> int | None:

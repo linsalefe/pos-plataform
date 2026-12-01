@@ -259,9 +259,12 @@ async def ocupados_pendentes(db: AsyncSession, inicio: datetime, fim: datetime,
     marcá-lo. A janela entre o sync e o handler é de segundos.
     """
     from app.agendamento.consultoras import consultoras
+    from app.agendamento.grade import grade
+    # Consultora fora da rotação cai na duração da grade padrão, não num 45 fixo: desde
+    # 30/11/2026 o bloco é de 40 e o número fixo ficaria para trás em silêncio.
     duracao = next((c.grade.duracao for c in consultoras()
                     if c.email.lower() == (sales_rep_email or "").lower()),
-                   timedelta(minutes=45))
+                   grade().duracao)
     agora = _agora_sp()
     res = await db.execute(select(ReuniaoStatus.slot_desejado_inicio).where(
         ReuniaoStatus.slot_desejado_inicio >= inicio,

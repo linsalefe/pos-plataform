@@ -146,7 +146,9 @@ async def diagnosticar(dias, duracao_sim, passo_sim, folga_sim, expediente):
                     print("  (sem expediente neste dia)")
                     continue
                 try:
-                    exact = await _ocupados_na_exact(d0, d1, c.email)
+                    # Sem repetição: um bloco de equipe aparece uma vez por box (36 iguais em
+                    # 04/12/2026) e entupiria a linha. Ordem preservada.
+                    exact = list(dict.fromkeys(await _ocupados_na_exact(d0, d1, c.email)))
                     boxes = await client.listar_boxes(d0, d1, c.email)
                 except client.ExactErro as e:
                     print(f"  ❌ Exact ilegível ({type(e).__name__}: {e}); a consultora sairia "

@@ -39,6 +39,21 @@ Só um slot da semana some da união inteira por colisão dupla: **segunda 15:00
 15:00–15:45 e Rodrigues 15:00–16:00).
 
 ------------------------------------------------------------------------------------------
+BLOCO DE 40 MIN, PASSO DE 40 MIN (30/11/2026)
+------------------------------------------------------------------------------------------
+Até 30/11 o bloco era de 45 min e o cursor andava a própria duração. Em 30/11 virou **40 em
+40**, ancorado no início do expediente (10:00, 10:40, 11:20 … 18:00 = 13 posições em
+10:00–19:00). Pedido da Isa (Slack 25/11, vídeo 27/11): a grade mostrava 1 ou 2 horários com
+6 h livres no Google. O bloco de 40 já é a folga (a ligação dura cerca de 15 min), por isso
+`AGENDAMENTO_FOLGA_MIN=0` no `.env` desde a mesma data. Diagnóstico por posição em
+`diagnostico_grade.py` e FIX_GRADE_40MIN_DUPLICIDADE_20261130_REPORT.md.
+
+`passo_min` é chave opcional: sem ela, passo = duração (o comportamento de sempre). Com
+`passo_min` menor que a duração, as posições se sobrepõem — mais inícios possíveis, não mais
+reuniões. Medido em 30/11: as reuniões já marcadas na grade antiga de 45 derrubam DUAS
+posições de 40 cada; um `passo_min: 20` recupera parte disso, e é só config.
+
+------------------------------------------------------------------------------------------
 A JANELA É CURTA DE PROPÓSITO: HOJE + D+1 + D+2
 ------------------------------------------------------------------------------------------
 `janela_dias` conta **dias corridos de calendário**, hoje incluído — 3 significa hoje, amanhã
@@ -57,7 +72,7 @@ a oferta de sexta ser mais longa que a de segunda, sem que ninguém tenha pedido
 COMO CONFIGURAR
 ------------------------------------------------------------------------------------------
     AGENDAMENTO_JANELA_DIAS=3                          # dias corridos, hoje incluído
-    AGENDAMENTO_GRADE_JSON='{"duracao_min": 30, ...}'  # JSON inline
+    AGENDAMENTO_GRADE_JSON='{"duracao_min": 40, "passo_min": 20, ...}'  # JSON inline
     AGENDAMENTO_GRADE_PATH=/etc/cenat/grade.json       # caminho de arquivo
 
 Sem nenhuma das duas últimas, vale GRADE_PADRAO. Um JSON inválido NÃO derruba o processo: cai
@@ -84,11 +99,12 @@ from app.agendamento.horarios import agora_sp
 JANELA_DIAS_PADRAO = 3
 
 # Dias da semana no padrão de `date.weekday()`: 0 = segunda ... 6 = domingo.
-# 09:00–18:30 com passo de 45 min dá 12 horários (o último 17:15–18:00): 18:00–18:30 sobra
-# curto e não vira slot. Ver a seção "GRADE OFERECE O COMERCIAL INTEIRO" no cabeçalho.
+# Com 40 min (desde 30/11/2026; antes 45), 09:00–18:30 dá 12 horários (o último 17:00–17:40)
+# e o expediente real das consultoras, 10:00–19:00 em consultoras.json, dá 13 (10:00 … 18:00).
+# Ver as seções "GRADE OFERECE O COMERCIAL INTEIRO" e "BLOCO DE 40 MIN" no cabeçalho.
 GRADE_PADRAO = {
     "sales_rep_email": "comercial@cenatcursos.com.br",
-    "duracao_min": 45,
+    "duracao_min": 40,
     "antecedencia_min_horas": 2,
     "type_meeting": "web",
     "janelas": {
@@ -126,6 +142,33 @@ def _janela_dias(cfg: dict) -> int:
     return dias
 
 
+# Abaixo disso o passo geraria dezenas de posições por hora sem ganho nenhum, e um `0` faria o
+# `while` de `slots_do_dia` girar para sempre.
+PASSO_MIN_MINIMO = 5
+
+
+def _passo(cfg: dict, duracao: timedelta) -> timedelta:
+    """`passo_min` da config; ausente ou inválido = a própria duração. Nunca levanta.
+
+    Mesma política de `_janela_dias`: um typo na config não derruba o backend nem apaga a
+    grade, cai no comportamento de sempre e grita no log.
+    """
+    if "passo_min" not in cfg:
+        return duracao
+    bruto = cfg["passo_min"]
+    try:
+        minutos = int(bruto)
+    except (TypeError, ValueError):
+        print(f"⚠️ agendamento: passo_min={bruto!r} não é inteiro. Usando a duração "
+              f"({int(duracao.total_seconds() // 60)} min).")
+        return duracao
+    if minutos < PASSO_MIN_MINIMO:
+        print(f"⚠️ agendamento: passo_min={minutos} é menor que {PASSO_MIN_MINIMO}. "
+              f"Usando a duração ({int(duracao.total_seconds() // 60)} min).")
+        return duracao
+    return timedelta(minutes=minutos)
+
+
 @dataclass(frozen=True)
 class Slot:
     """Um horário oferecível. `inicio`/`fim` são naive em SP."""
@@ -149,6 +192,7 @@ class Grade:
     def __init__(self, cfg: dict):
         self.sales_rep_email: str = cfg["sales_rep_email"]
         self.duracao = timedelta(minutes=int(cfg["duracao_min"]))
+        self.passo = _passo(cfg, self.duracao)
         self.antecedencia = timedelta(hours=float(cfg["antecedencia_min_horas"]))
         self.janela_dias = _janela_dias(cfg)
         if "horizonte_dias" in cfg:
@@ -170,11 +214,12 @@ class Grade:
         for faixa_ini, faixa_fim in self.janelas.get(dia.weekday(), []):
             cursor = datetime.combine(dia, faixa_ini)
             limite = datetime.combine(dia, faixa_fim)
-            # `<=` no limite: um slot que TERMINA exatamente no fim da faixa cabe. Com 45 min
-            # em 09:00–18:30 isso dá 12 slots (o último 17:15–18:00); 18:00–18:45 estouraria.
+            # `<=` no limite: um slot que TERMINA exatamente no fim da faixa cabe. Com 40/40
+            # em 10:00–19:00 isso dá 13 slots (o último 18:00–18:40); 18:40–19:20 estouraria.
+            # O cursor anda o PASSO, não a duração (iguais sem `passo_min`).
             while cursor + self.duracao <= limite:
                 saida.append(Slot(inicio=cursor, fim=cursor + self.duracao))
-                cursor += self.duracao
+                cursor += self.passo
         return saida
 
     def slots_candidatos(self, *, agora: datetime | None = None) -> list[Slot]:

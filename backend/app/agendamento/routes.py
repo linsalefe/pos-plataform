@@ -249,6 +249,46 @@ async def listar_slots(request: Request, db: AsyncSession = Depends(get_db)):
     }
 
 
+async def _lead_repetido(db: AsyncSession, telefone: str,
+                         origem: str | None) -> Agendamento | None:
+    """`fluxo.lead_recente` para o que veio do visitante. Origem inválida = None (não acha).
+
+    A origem inválida não é tratada aqui: quem chama segue o fluxo e o `OrigemInvalida` sobe
+    do lugar de sempre, com o 400 e o rastro de sempre.
+    """
+    try:
+        sub_source = origens.resolver(origem)
+    except origens.OrigemInvalida:
+        return None
+    return await fluxo.lead_recente(db, telefone, sub_source)
+
+
+async def _agendar_reaproveitando(db: AsyncSession, request: Request,
+                                  pedido: "PedidoAgendamento") -> "fluxo.Resultado":
+    """`fluxo.agendar`, reaproveitando o lead recente quando o visitante não mandou `leadId`.
+
+    Ver "FLUXO DE DUAS ETAPAS" em agendar.py. Se o lead reaproveitado sumiu da Exact
+    (`LeadNaoEncontrado`), tenta UMA vez sem `lead_id`, criando: o visitante não mandou lead
+    nenhum, então o 404 não é dele. Só sobe 404 quando o `leadId` veio do corpo.
+    """
+    kwargs = dict(nome=pedido.nome, email=pedido.email, telefone=pedido.telefone,
+                  slot_id=pedido.slot, origem=pedido.origem, extras=pedido.extras,
+                  origem_ip=_ip(request))
+    if pedido.lead_id is not None:
+        return await fluxo.agendar(db, lead_id=pedido.lead_id, **kwargs)
+    anterior = await _lead_repetido(db, pedido.telefone, pedido.origem)
+    if anterior is None:
+        return await fluxo.agendar(db, lead_id=None, **kwargs)
+    print(f"↪️ /agendar: reaproveitando lead {anterior.lead_id} (#{anterior.id}) de "
+          f"{pedido.telefone}, subSource {anterior.sub_source}")
+    try:
+        return await fluxo.agendar(db, lead_id=anterior.lead_id, **kwargs)
+    except fluxo.LeadNaoEncontrado:
+        print(f"⚠️ /agendar: lead reaproveitado {anterior.lead_id} (#{anterior.id}) não "
+              "existe mais na Exact. Criando um novo.")
+        return await fluxo.agendar(db, lead_id=None, **kwargs)
+
+
 @router.post("/agendar")
 async def criar_agendamento(pedido: PedidoAgendamento, request: Request,
                             db: AsyncSession = Depends(get_db)):
@@ -271,10 +311,7 @@ async def criar_agendamento(pedido: PedidoAgendamento, request: Request,
     if travada is not None:
         return travada
     try:
-        r = await fluxo.agendar(db, nome=pedido.nome, email=pedido.email,
-                                telefone=pedido.telefone, slot_id=pedido.slot,
-                                origem=pedido.origem, lead_id=pedido.lead_id,
-                                extras=pedido.extras, origem_ip=_ip(request))
+        r = await _agendar_reaproveitando(db, request, pedido)
     except origens.OrigemInvalida as e:
         # 400 e não 422: o corpo está bem formado, o valor é que não é aceito. E a mensagem
         # não lista as origens permitidas — é endpoint público, e a lista é dado interno.
@@ -354,6 +391,18 @@ async def criar_lead_sem_agendar(pedido: DadosLead, request: Request,
     if travada is not None:
         return travada
     try:
+        # Resolvido aqui para a busca do lead repetido. Inválido levanta e cai no `except`
+        # de sempre; `cadastrar_lead_sem_agendar` resolve de novo, sem custo.
+        sub_source = origens.resolver(pedido.origem)
+        anterior = await fluxo.lead_recente(db, pedido.telefone, sub_source)
+        if anterior is not None:
+            # Mesma pessoa, mesma pós, lead criado há pouco: é o obrigado.html chamando o
+            # /lead de novo (ver "FLUXO DE DUAS ETAPAS" em agendar.py). Nada de LeadsAdd, RD
+            # ou agente; a linha `recusado` nunca leva `lead_id`, então ele vai no detalhe.
+            await _recusar(db, request, rota=rota, motivo=rastro.LEAD_REPETIDO, pedido=pedido,
+                           detalhe=f"reaproveitou lead {anterior.lead_id} (#{anterior.id})")
+            return {"ok": True, "lead_id": anterior.lead_id,
+                    "aviso": "Recebemos seu contato. Nossa equipe fala com você em breve."}
         lead_id = await fluxo.cadastrar_lead_sem_agendar(
             db, nome=pedido.nome, email=pedido.email, telefone=pedido.telefone,
             origem=pedido.origem, extras=pedido.extras, origem_ip=_ip(request))
@@ -612,6 +661,18 @@ async def lead_por_token(segredo: str, pedido: PedidoEspontaneo, request: Reques
         raise HTTPException(409, "Este link já foi usado.")
 
     try:
+        # Resolvido aqui para a busca do lead repetido. Inválido levanta e cai no `except`
+        # de sempre; `cadastrar_lead_sem_agendar` resolve de novo, sem custo.
+        sub_source = origens.resolver(pedido.origem)
+        anterior = await fluxo.lead_recente(db, pedido.telefone, sub_source)
+        if anterior is not None:
+            # Mesma pessoa, mesma pós, lead criado há pouco: é o obrigado.html chamando o
+            # /lead de novo (ver "FLUXO DE DUAS ETAPAS" em agendar.py). Nada de LeadsAdd, RD
+            # ou agente; a linha `recusado` nunca leva `lead_id`, então ele vai no detalhe.
+            await _recusar(db, request, rota=rota, motivo=rastro.LEAD_REPETIDO, pedido=pedido,
+                           detalhe=f"reaproveitou lead {anterior.lead_id} (#{anterior.id})")
+            return {"ok": True, "lead_id": anterior.lead_id,
+                    "aviso": "Recebemos seu contato. Nossa equipe fala com você em breve."}
         lead_id = await fluxo.cadastrar_lead_sem_agendar(
             db, nome=pedido.nome, email=pedido.email, telefone=telefone,
             origem=SUBSOURCE_ESPONTANEO, origem_ip=_ip(request))

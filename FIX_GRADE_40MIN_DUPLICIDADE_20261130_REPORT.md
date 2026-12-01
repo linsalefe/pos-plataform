@@ -154,3 +154,21 @@ A maioria vem com intervalo de 13 a 60 segundos: é o `index.html` cadastrando e
 1. **Seguir com 40/40 mesmo assim?** Mais que dobra os horários nos três dias (atual 0–6 → 3–8), mas não chega a 8–10 enquanto houver reuniões antigas de 45 min na agenda. Alternativas: passo 20 (só config, mais inícios possíveis) ou 40/40 agora e reavaliar em uma semana com o diagnóstico.
 2. **Fase 2 (duplicidade)** é independente da grade e tem 107 casos em 30 dias. Posso fazer separada.
 3. **`reuniao_sync` × `NaoOcorreu`:** abrir correção própria? Quando trava, a grade zera em silêncio.
+
+## 9. Deploy em 01/12/2026 (UTC) — e a queda do servidor no meio dele
+
+**Decisão do Álefe (01/12):** subir as mudanças. Foram ao ar:
+
+- **Grade 40/40** ancorada às 10:00: 13 posições em 10:00–19:00. `passo_min` é opcional e, sem ele, passo = duração. `AGENDAMENTO_FOLGA_MIN=0` no `.env`.
+- **Duplicidade (Fase 2):** `/lead` e `/agendar` sem `leadId` reaproveitam o lead do mesmo telefone + origem das últimas 24 h (`agendar.lead_recente`).
+- `remarcacao.py`: consultora fora da rotação usa `grade().duracao`, não mais um 45 fixo.
+- `/agendar/[token]`: o texto diz "cerca de 15 minutos, por ligação", e não mais "45 minutos online".
+- `consultoras.json`: expediente contínuo 10:00–19:00, sem o intervalo 12:00–13:30.
+
+**A queda:** o `next build` começou às 01:26 UTC e apagou o `.next` antigo. A instância de 2 GB engasgou (watchdog do snapd estourou às 01:33) e foi desligada pelo console às 01:37 ("Power key pressed"). O build ficou pela metade, sem `BUILD_ID`, e o `cenat-frontend` entrou em loop de restart ("Could not find a production build"). O backend subiu normalmente no boot, já com o código novo.
+
+**Recuperação:** com o `cenat-frontend` parado, rodei `NODE_OPTIONS=--max-old-space-size=1200 npm run build`. O build passou com 271 MB de swap. Os serviços backend, frontend, nginx e postgres estão ativos, `hub.cenatdata.online/login` responde 200 e `/api/agendamento/slots` devolve as posições de 40 min (última 18:00–18:40).
+
+**Lição:** não rodar `next build` com o frontend no ar nesta instância. Parar o serviço antes ou buildar em outro diretório e trocar no fim. Hoje o build destrói o `.next` em uso, e qualquer interrupção deixa o site fora.
+
+**Testes:** `test_folga_agenda.py`, `test_grade_passo.py` e `test_lead_repetido.py` passam. O caso "45/45 em 10–19h" esperava 11 posições, mas 18:15–19:00 cabe (mesma regra do 40/40, que aceita 18:00–18:40). A expectativa foi corrigida para 12.
