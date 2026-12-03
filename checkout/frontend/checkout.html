@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Matrícula — Pós em Saúde Mental Infantojuvenil | CENAT</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#1A2E4A" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+
+<!-- DashCENAT tracking -->
+<script src="https://dash.cenatdata.online/api/v1/track/snippet.js" data-site="cenat-pos-infantojuvenil" async></script>
+<!-- Facebook Pixel -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','1782093588671371');
+fbq('track','PageView');
+fbq('track','InitiateCheckout');
+</script>
+
+<style>
+:root{
+  --navy:#1A2E4A; --navy-dark:#0F1D30; --blue:#2B6CB0; --blue-pale:#E8F0FE;
+  --gold:#E5A83B; --gold-d:#C8891E;
+  --white:#fff; --offwhite:#F7F9FC; --g100:#EDF1F7; --g200:#D8DFE9; --g400:#8B95A5; --g600:#5A6577;
+  --text:#1E293B; --green:#15803D; --green-bg:#EAF7EF; --red:#B91C1C; --red-bg:#FDECEC;
+  --ff-d:'Inter',system-ui,sans-serif; --ff-b:'Source Sans 3',system-ui,sans-serif;
+  --r:12px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--ff-b);color:var(--text);background:var(--offwhite);line-height:1.6;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit;font-size:1rem}
+
+/* ── Topbar ── */
+.topbar{background:var(--navy);padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+.topbar .brand{color:#fff;font-family:var(--ff-d);font-weight:800;font-size:1.05rem;letter-spacing:.02em}
+.topbar .brand span{color:var(--gold)}
+.secure{display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.75);font-size:.8rem;font-weight:600}
+.secure svg{width:14px;height:14px;stroke:var(--gold)}
+
+/* ── Layout ── */
+.wrap{max-width:1060px;margin:0 auto;padding:28px 20px 80px;display:grid;grid-template-columns:1fr 360px;gap:28px;align-items:start}
+@media(max-width:880px){.wrap{grid-template-columns:1fr;padding-top:18px}}
+
+/* ── Steps header ── */
+.steps{display:flex;gap:8px;margin-bottom:22px}
+.step-pill{flex:1;display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:60px;background:#fff;border:1.5px solid var(--g200);font-family:var(--ff-d);font-size:.8rem;font-weight:700;color:var(--g400)}
+.step-pill .n{width:22px;height:22px;border-radius:50%;background:var(--g100);display:grid;place-items:center;font-size:.72rem;flex-shrink:0}
+.step-pill.active{border-color:var(--blue);color:var(--navy)}
+.step-pill.active .n{background:var(--blue);color:#fff}
+.step-pill.done{border-color:var(--green);color:var(--green)}
+.step-pill.done .n{background:var(--green);color:#fff}
+
+/* ── Cards / panels ── */
+.panel{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:26px;margin-bottom:18px}
+.panel h2{font-family:var(--ff-d);font-size:1.1rem;color:var(--navy);margin-bottom:4px}
+.panel .sub{font-size:.88rem;color:var(--g600);margin-bottom:18px}
+
+.field{margin-bottom:14px}
+.field label{display:block;font-size:.8rem;font-weight:700;color:var(--navy);margin-bottom:5px;font-family:var(--ff-d)}
+.field input{width:100%;padding:12px 14px;border:1.5px solid var(--g200);border-radius:9px;background:#fff;transition:border-color .15s}
+.field input:focus{outline:none;border-color:var(--blue)}
+.field input.err{border-color:var(--red)}
+.field .hint{font-size:.75rem;color:var(--red);margin-top:4px;display:none}
+.field.show-err .hint{display:block}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.row2{grid-template-columns:1fr}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;font-family:var(--ff-b);font-weight:700;font-size:1.02rem;padding:15px 28px;border-radius:60px;border:none;transition:transform .2s,box-shadow .2s,opacity .2s}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-d));color:#fff;box-shadow:0 4px 16px rgba(229,168,59,.4)}
+.btn-gold:hover{transform:translateY(-1px)}
+.btn-ghost{background:none;color:var(--g600);width:auto;padding:10px 6px;font-size:.85rem}
+.btn[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+
+/* ── Payment tabs ── */
+.paytabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.paytab{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border:1.5px solid var(--g200);border-radius:10px;background:#fff;font-family:var(--ff-d);font-weight:700;font-size:.9rem;color:var(--g600)}
+.paytab.active{border-color:var(--blue);background:var(--blue-pale);color:var(--navy)}
+.paytab svg{width:18px;height:18px}
+
+/* ── Plan selector (cartão) ── */
+.plans{display:grid;gap:10px;margin-bottom:18px}
+.plan{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--g200);border-radius:10px;cursor:pointer;background:#fff}
+.plan input{accent-color:var(--blue);width:17px;height:17px;flex-shrink:0}
+.plan.sel{border-color:var(--blue);background:var(--blue-pale)}
+.plan .p-t{font-family:var(--ff-d);font-weight:800;font-size:.95rem;color:var(--navy)}
+.plan .p-s{font-size:.8rem;color:var(--g600)}
+.plan .p-badge{margin-left:auto;background:var(--gold);color:var(--navy);font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:3px 9px;border-radius:30px;white-space:nowrap}
+
+.cardbrand{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.7rem;font-weight:800;color:var(--blue);font-family:var(--ff-d);text-transform:uppercase}
+.relative{position:relative}
+
+/* ── Pix box ── */
+.pixbox{text-align:center;padding:8px 0}
+.pixbox img{width:220px;height:220px;margin:14px auto;border:1px solid var(--g200);border-radius:10px;padding:8px;background:#fff}
+.pixcopy{display:flex;gap:8px;margin-top:12px}
+.pixcopy input{flex:1;padding:11px;border:1.5px solid var(--g200);border-radius:9px;font-size:.8rem;color:var(--g600)}
+.pixcopy button{padding:11px 18px;border-radius:9px;border:none;background:var(--navy);color:#fff;font-weight:700;font-size:.85rem}
+.pix-status{margin-top:14px;font-size:.88rem;font-weight:700;color:var(--g600)}
+
+/* ── Summary (sticky) ── */
+.summary{position:sticky;top:20px;background:#fff;border:1px solid var(--g200);border-radius:var(--r);overflow:hidden}
+.summary .s-head{background:linear-gradient(160deg,var(--navy-dark),var(--navy));color:#fff;padding:20px}
+.summary .s-head .tag{display:inline-block;background:var(--gold);color:var(--navy);font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:3px 10px;border-radius:30px;margin-bottom:8px;font-family:var(--ff-d)}
+.summary .s-head h3{font-family:var(--ff-d);font-size:1rem;line-height:1.4}
+.summary .s-body{padding:20px}
+.sline{display:flex;justify-content:space-between;font-size:.88rem;padding:7px 0;color:var(--g600)}
+.sline b{color:var(--navy)}
+.sline.total{border-top:1.5px solid var(--g100);margin-top:8px;padding-top:13px;font-family:var(--ff-d)}
+.sline.total b{font-size:1.25rem}
+.s-de{font-size:.8rem;color:var(--g400)}
+.s-de span{text-decoration:line-through}
+.s-checks{margin-top:14px;border-top:1.5px solid var(--g100);padding-top:14px;display:grid;gap:7px}
+.s-check{display:flex;gap:8px;font-size:.8rem;color:var(--g600);align-items:flex-start}
+.s-check svg{width:14px;height:14px;stroke:var(--green);flex-shrink:0;margin-top:3px}
+.s-secure{margin-top:14px;display:flex;align-items:center;gap:7px;font-size:.72rem;color:var(--g400)}
+.s-secure svg{width:13px;height:13px;stroke:var(--g400)}
+
+/* ── Result / feedback ── */
+.alert{border-radius:10px;padding:14px 16px;font-size:.9rem;font-weight:600;margin-bottom:16px;display:none}
+.alert.show{display:block}
+.alert.ok{background:var(--green-bg);color:var(--green)}
+.alert.bad{background:var(--red-bg);color:var(--red)}
+
+.hidden{display:none!important}
+.spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">CENAT <span>· Pós EAD</span></div>
+  <div class="secure">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    Ambiente seguro
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ══ Coluna esquerda: etapas ══ -->
+  <section>
+    <div class="steps" aria-hidden="true">
+      <div class="step-pill active" id="pill1"><span class="n">1</span> Identificação</div>
+      <div class="step-pill" id="pill2"><span class="n">2</span> Pagamento</div>
+    </div>
+
+    <div class="alert bad" id="alertBad" role="alert"></div>
+
+    <!-- ETAPA 1 -->
+    <div class="panel" id="step1">
+      <h2>Seus dados</h2>
+      <p class="sub">Usamos essas informações para emitir sua matrícula e enviar o acesso.</p>
+
+      <div class="field" data-f="name">
+        <label for="f-name">Nome completo</label>
+        <input id="f-name" autocomplete="name" placeholder="Como está no seu documento" />
+        <div class="hint">Informe seu nome completo</div>
+      </div>
+      <div class="field" data-f="email">
+        <label for="f-email">E-mail</label>
+        <input id="f-email" type="email" autocomplete="email" placeholder="voce@email.com" />
+        <div class="hint">Informe um e-mail válido</div>
+      </div>
+      <div class="row2">
+        <div class="field" data-f="cpf">
+          <label for="f-cpf">CPF</label>
+          <input id="f-cpf" inputmode="numeric" placeholder="000.000.000-00" />
+          <div class="hint">CPF inválido</div>
+        </div>
+        <div class="field" data-f="phone">
+          <label for="f-phone">Celular (WhatsApp)</label>
+          <input id="f-phone" inputmode="numeric" autocomplete="tel" placeholder="(00) 00000-0000" />
+          <div class="hint">Informe um celular com DDD</div>
+        </div>
+      </div>
+      <button class="btn btn-gold" id="toStep2">Continuar para o pagamento</button>
+    </div>
+
+    <!-- ETAPA 2 -->
+    <div class="panel hidden" id="step2">
+      <h2>Pagamento</h2>
+      <p class="sub">Escolha como prefere investir na sua especialização.</p>
+
+      <div class="paytabs" role="tablist">
+        <button class="paytab active" id="tabCard" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          Cartão de crédito
+        </button>
+        <button class="paytab" id="tabPix" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 12l10 10 10-10z"/></svg>
+          Pix
+        </button>
+      </div>
+
+      <!-- Cartão -->
+      <div id="paneCard">
+        <div class="plans">
+          <label class="plan sel" id="planRec">
+            <input type="radio" name="plan" value="recorrencia" checked />
+            <span><span class="p-t" id="recTitle">20x de R$ 303,75</span><br/><span class="p-s">mensalidades no cartão, por recorrência</span></span>
+            <span class="p-badge">Mais escolhido</span>
+          </label>
+          <label class="plan" id="planAvista">
+            <input type="radio" name="plan" value="avista_card" />
+            <span><span class="p-t" id="avistaTitle">R$ 6.075,00 à vista</span><br/><span class="p-s">pagamento único no cartão</span></span>
+          </label>
+        </div>
+
+        <div class="field relative" data-f="cardnum">
+          <label for="f-cardnum">Número do cartão</label>
+          <input id="f-cardnum" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" />
+          <span class="cardbrand" id="brandLabel"></span>
+          <div class="hint">Número de cartão inválido</div>
+        </div>
+        <div class="field" data-f="holder">
+          <label for="f-holder">Nome impresso no cartão</label>
+          <input id="f-holder" autocomplete="cc-name" placeholder="Como aparece no cartão" />
+          <div class="hint">Informe o nome do titular</div>
+        </div>
+        <div class="row2">
+          <div class="field" data-f="expiry">
+            <label for="f-expiry">Validade</label>
+            <input id="f-expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AAAA" />
+            <div class="hint">Formato MM/AAAA</div>
+          </div>
+          <div class="field" data-f="cvv">
+            <label for="f-cvv">CVV</label>
+            <input id="f-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="000" maxlength="4" />
+            <div class="hint">3 ou 4 dígitos</div>
+          </div>
+        </div>
+        <button class="btn btn-gold" id="payCard">Confirmar matrícula</button>
+      </div>
+
+      <!-- Pix -->
+      <div id="panePix" class="hidden">
+        <div class="pixbox" id="pixInitial">
+          <p style="font-size:.92rem;color:var(--g600);margin-bottom:16px">Geramos um QR Code na hora. O pagamento é confirmado em segundos e sua matrícula é liberada automaticamente.</p>
+          <button class="btn btn-gold" id="payPix">Gerar QR Code Pix</button>
+        </div>
+        <div class="pixbox hidden" id="pixResult">
+          <p style="font-family:var(--ff-d);font-weight:800;color:var(--navy)">Escaneie com o app do seu banco</p>
+          <img id="pixQr" alt="QR Code Pix" />
+          <p style="font-size:.8rem;color:var(--g600)">ou copie o código Pix:</p>
+          <div class="pixcopy">
+            <input id="pixString" readonly />
+            <button id="pixCopyBtn">Copiar</button>
+          </div>
+          <p class="pix-status" id="pixStatus">Aguardando pagamento…</p>
+        </div>
+      </div>
+
+      <button class="btn btn-ghost" id="backTo1">← Voltar e editar meus dados</button>
+    </div>
+  </section>
+
+  <!-- ══ Coluna direita: resumo ══ -->
+  <aside class="summary" aria-label="Resumo do pedido">
+    <div class="s-head">
+      <span class="tag">Pós-graduação EAD · 360h</span>
+      <h3>Novas Abordagens em Saúde Mental Infantojuvenil — Interlocução no Território</h3>
+    </div>
+    <div class="s-body">
+      <div class="sline"><span>Modalidade</span><b>100% online · assíncrono</b></div>
+      <div class="sline"><span>Certificação</span><b>MEC · Faculdade São Marcos</b></div>
+      <div class="sline"><span>Início</span><b>Imediato após matrícula</b></div>
+      <div class="sline total"><span>Investimento</span><b id="sumPrice">20x R$ 303,75</b></div>
+      <div class="s-de" id="sumDe">de <span>R$ 8.100,00</span> por R$ 6.075,00</div>
+      <div class="s-checks">
+        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Sem TCC tradicional — avaliação por seminários</div>
+        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Clube Carreira CENAT incluso</div>
+        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Dedutível do Imposto de Renda</div>
+        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Garantia de 7 dias — reembolso integral</div>
+      </div>
+      <div class="s-secure">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        Pagamento processado pela Cielo. Não armazenamos os dados do seu cartão.
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+/* ═══════════ CONFIG ═══════════ */
+// A página fica na Netlify; a API roda no servidor do Hub, atrás do nginx em /pos-checkout.
+const API_BASE = window.CENAT_CHECKOUT_API || 'https://hub.cenatdata.online/pos-checkout';
+
+/* ═══════════ Helpers ═══════════ */
+const $ = (id) => document.getElementById(id);
+const digits = (v) => (v || '').replace(/\D/g, '');
+const brl = (cents) => (cents / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+
+function setErr(fieldName, bad) {
+  const el = document.querySelector(`[data-f="${fieldName}"]`);
+  if (!el) return;
+  el.classList.toggle('show-err', bad);
+  el.querySelector('input').classList.toggle('err', bad);
+}
+function showAlert(msg) {
+  const a = $('alertBad');
+  a.textContent = msg; a.classList.add('show');
+  a.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function clearAlert(){ $('alertBad').classList.remove('show'); }
+
+function luhn(num) {
+  let sum = 0, alt = false;
+  for (let i = num.length - 1; i >= 0; i--) {
+    let d = +num[i];
+    if (alt) { d *= 2; if (d > 9) d -= 9; }
+    sum += d; alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+function cpfOk(c) {
+  c = digits(c);
+  if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  for (const i of [9, 10]) {
+    let s = 0;
+    for (let j = 0; j < i; j++) s += +c[j] * ((i + 1) - j);
+    let r = (s * 10) % 11; if (r === 10) r = 0;
+    if (r !== +c[i]) return false;
+  }
+  return true;
+}
+function detectBrand(num) {
+  if (/^4/.test(num)) return 'Visa';
+  if (/^(5[1-5]|2[2-7])/.test(num)) return 'Master';
+  if (/^3[47]/.test(num)) return 'Amex';
+  if (/^(4011|4312|4389|4514|4576|5041|5066|5090|6277|6362|6363|650|6516|6550)/.test(num)) return 'Elo';
+  if (/^(38|60)/.test(num)) return 'Hipercard';
+  return 'Visa';
+}
+
+/* ═══════════ Máscaras ═══════════ */
+$('f-cpf').addEventListener('input', e => {
+  let v = digits(e.target.value).slice(0, 11);
+  e.target.value = v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+});
+$('f-phone').addEventListener('input', e => {
+  let v = digits(e.target.value).slice(0, 11);
+  e.target.value = v.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{5})(\d{1,4})$/,'$1-$2');
+});
+$('f-cardnum').addEventListener('input', e => {
+  let v = digits(e.target.value).slice(0, 19);
+  e.target.value = v.replace(/(\d{4})(?=\d)/g, '$1 ');
+  $('brandLabel').textContent = v.length >= 4 ? detectBrand(v) : '';
+});
+$('f-expiry').addEventListener('input', e => {
+  let v = digits(e.target.value).slice(0, 6);
+  e.target.value = v.length > 2 ? v.slice(0,2) + '/' + v.slice(2) : v;
+});
+
+/* ═══════════ Preços do backend ═══════════ */
+let PRODUCT = { price_avista_cents: 607500, price_full_cents: 810000, recurrence_qty: 20, recurrence_cents: 30375 };
+fetch(`${API_BASE}/api/product`).then(r => r.json()).then(p => {
+  PRODUCT = p;
+  $('recTitle').textContent = `${p.recurrence_qty}x de ${brl(p.recurrence_cents)}`;
+  $('avistaTitle').textContent = `${brl(p.price_avista_cents)} à vista`;
+  updateSummary();
+}).catch(() => {});
+
+function currentPlan() {
+  if (!$('panePix').classList.contains('hidden')) return 'avista_pix';
+  return document.querySelector('input[name="plan"]:checked').value;
+}
+function updateSummary() {
+  const plan = currentPlan();
+  if (plan === 'recorrencia') {
+    $('sumPrice').textContent = `${PRODUCT.recurrence_qty}x ${brl(PRODUCT.recurrence_cents)}`;
+    $('sumDe').innerHTML = `de <span>${brl(PRODUCT.price_full_cents)}</span> — total ${brl(PRODUCT.recurrence_qty * PRODUCT.recurrence_cents)}`;
+  } else {
+    $('sumPrice').textContent = brl(PRODUCT.price_avista_cents);
+    $('sumDe').innerHTML = `de <span>${brl(PRODUCT.price_full_cents)}</span> por ${brl(PRODUCT.price_avista_cents)}${plan === 'avista_pix' ? ' no Pix' : ''}`;
+  }
+}
+document.querySelectorAll('input[name="plan"]').forEach(r => r.addEventListener('change', () => {
+  $('planRec').classList.toggle('sel', r.value === 'recorrencia' && r.checked);
+  $('planAvista').classList.toggle('sel', r.value === 'avista_card' && r.checked);
+  document.querySelectorAll('.plan').forEach(p => p.classList.remove('sel'));
+  document.querySelector('input[name="plan"]:checked').closest('.plan').classList.add('sel');
+  updateSummary();
+}));
+
+/* ═══════════ Etapas ═══════════ */
+const customer = {};
+$('toStep2').addEventListener('click', () => {
+  clearAlert();
+  const name = $('f-name').value.trim(), email = $('f-email').value.trim();
+  const cpf = $('f-cpf').value, phone = $('f-phone').value;
+  let ok = true;
+  setErr('name', name.length < 5); ok &= name.length >= 5;
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  setErr('email', !emailOk); ok &= emailOk;
+  setErr('cpf', !cpfOk(cpf)); ok &= cpfOk(cpf);
+  const phoneOk = [10, 11].includes(digits(phone).length);
+  setErr('phone', !phoneOk); ok &= phoneOk;
+  if (!ok) return;
+
+  const params = new URLSearchParams(location.search);
+  Object.assign(customer, {
+    name, email, cpf: digits(cpf), phone: digits(phone),
+    utm_source: params.get('utm_source') || null,
+    utm_campaign: params.get('utm_campaign') || null,
+  });
+  $('step1').classList.add('hidden');
+  $('step2').classList.remove('hidden');
+  $('pill1').classList.replace('active', 'done');
+  $('pill2').classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+});
+$('backTo1').addEventListener('click', () => {
+  $('step2').classList.add('hidden');
+  $('step1').classList.remove('hidden');
+  $('pill1').classList.replace('done', 'active');
+  $('pill2').classList.remove('active');
+});
+
+/* ═══════════ Abas de pagamento ═══════════ */
+$('tabCard').addEventListener('click', () => {
+  $('tabCard').classList.add('active'); $('tabPix').classList.remove('active');
+  $('paneCard').classList.remove('hidden'); $('panePix').classList.add('hidden');
+  updateSummary();
+});
+$('tabPix').addEventListener('click', () => {
+  $('tabPix').classList.add('active'); $('tabCard').classList.remove('active');
+  $('panePix').classList.remove('hidden'); $('paneCard').classList.add('hidden');
+  updateSummary();
+});
+
+/* ═══════════ Pagamento: cartão ═══════════ */
+$('payCard').addEventListener('click', async () => {
+  clearAlert();
+  const num = digits($('f-cardnum').value), holder = $('f-holder').value.trim();
+  const expiry = $('f-expiry').value.trim(), cvv = digits($('f-cvv').value);
+  let ok = true;
+  // Luhn só em produção — cartões de teste do sandbox Cielo não passam em mod10
+  const numOk = num.length >= 13 && (PRODUCT.environment !== 'production' || luhn(num));
+  setErr('cardnum', !numOk); ok &= numOk;
+  setErr('holder', holder.length < 3); ok &= holder.length >= 3;
+  const expOk = /^(0[1-9]|1[0-2])\/\d{4}$/.test(expiry);
+  setErr('expiry', !expOk); ok &= expOk;
+  const cvvOk = [3, 4].includes(cvv.length);
+  setErr('cvv', !cvvOk); ok &= cvvOk;
+  if (!ok) return;
+
+  const btn = $('payCard');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Processando…';
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/checkout/card`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        customer,
+        plan: currentPlan(),
+        card: { number: num, holder, expiry, cvv, brand: detectBrand(num) },
+      }),
+    });
+    const data = await resp.json();
+    if (resp.ok && data.approved) {
+      fbq('track', 'Purchase', {value: PRODUCT.price_avista_cents / 100, currency: 'BRL'});
+      location.href = `obrigado.html?order=${data.order_id}&status=aprovado`;
+    } else {
+      showAlert(resp.ok
+        ? 'Pagamento não autorizado pela operadora do cartão. Confira os dados ou tente outro cartão.'
+        : (data.detail || 'Não foi possível processar o pagamento. Tente novamente.'));
+    }
+  } catch {
+    showAlert('Falha de conexão. Verifique sua internet e tente novamente.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Confirmar matrícula';
+  }
+});
+
+/* ═══════════ Pagamento: Pix ═══════════ */
+let pixPolling = null;
+$('payPix').addEventListener('click', async () => {
+  clearAlert();
+  const btn = $('payPix');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Gerando…';
+  try {
+    const resp = await fetch(`${API_BASE}/api/checkout/pix`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({customer}),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'erro');
+    $('pixQr').src = 'data:image/png;base64,' + data.qr_code_base64;
+    $('pixString').value = data.qr_code_string || '';
+    $('pixInitial').classList.add('hidden');
+    $('pixResult').classList.remove('hidden');
+
+    pixPolling = setInterval(async () => {
+      try {
+        const st = await fetch(`${API_BASE}/api/orders/${data.order_id}`).then(r => r.json());
+        if (['confirmed', 'authorized'].includes(st.status)) {
+          clearInterval(pixPolling);
+          fbq('track', 'Purchase', {value: PRODUCT.price_avista_cents / 100, currency: 'BRL'});
+          location.href = `obrigado.html?order=${data.order_id}&status=aprovado`;
+        }
+      } catch {}
+    }, 5000);
+  } catch (e) {
+    showAlert(e.message !== 'erro' ? e.message : 'Não foi possível gerar o Pix. Tente novamente.');
+    btn.disabled = false;
+    btn.textContent = 'Gerar QR Code Pix';
+  }
+});
+$('pixCopyBtn').addEventListener('click', () => {
+  navigator.clipboard.writeText($('pixString').value);
+  $('pixCopyBtn').textContent = 'Copiado ✓';
+  setTimeout(() => $('pixCopyBtn').textContent = 'Copiar', 2000);
+});
+</script>
+</body>
+</html>

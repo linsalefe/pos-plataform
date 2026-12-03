@@ -34,3 +34,7 @@ recordings/
 *.bak
 backups/
 backup_*
+
+# Checkout Cielo da pós (checkout/)
+checkout/backend/venv/
+checkout/backend/*.db
