@@ -29,14 +29,23 @@ class Settings:
     SOFT_DESCRIPTOR: str = os.getenv("SOFT_DESCRIPTOR", "CENATPOS")  # máx. 13 chars
 
     # ---- Produto / tabela de preço (fonte da verdade fica NO BACKEND) ----
-    PRODUCT_NAME: str = (
-        "Pós-Graduação Novas Abordagens em Saúde Mental Infantojuvenil"
+    PRODUCT_NAME: str = os.getenv(
+        "PRODUCT_NAME", "Pós-Graduação Novas Abordagens em Saúde Mental Infantojuvenil"
     )
     # Valores em centavos
     PRICE_FULL_CENTS: int = int(os.getenv("PRICE_FULL_CENTS", "810000"))      # R$ 8.100,00 (de)
     PRICE_AVISTA_CENTS: int = int(os.getenv("PRICE_AVISTA_CENTS", "607500"))  # R$ 6.075,00 (por)
     RECURRENCE_QTY: int = int(os.getenv("RECURRENCE_QTY", "20"))              # 20x
     RECURRENCE_CENTS: int = int(os.getenv("RECURRENCE_CENTS", "30375"))       # R$ 303,75/mês
+
+    # Demonstração: não chama a Cielo, simula aprovação (ver app/demo.py). NADA é cobrado.
+    CHECKOUT_DEMO: bool = os.getenv("CHECKOUT_DEMO", "false").strip().lower() in ("1", "true", "sim")
+    DEMO_PIX_CONFIRMA_SEGUNDOS: int = int(os.getenv("DEMO_PIX_CONFIRMA_SEGUNDOS", "20"))
+
+    @property
+    def ambiente(self) -> str:
+        """O que vai para o pedido e para o front: 'demo', 'sandbox' ou 'production'."""
+        return "demo" if self.CHECKOUT_DEMO else self.CIELO_ENV
 
     @property
     def cielo_api_base(self) -> str:

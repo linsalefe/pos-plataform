@@ -38,6 +38,9 @@ def _headers() -> dict:
 
 
 def _post_sale(payload: dict) -> dict:
+    if settings.CHECKOUT_DEMO:
+        from . import demo
+        return demo.post_sale(payload)
     url = f"{settings.cielo_api_base}/1/sales/"
     with httpx.Client(timeout=40) as client:
         resp = client.post(url, json=payload, headers=_headers())
@@ -149,6 +152,9 @@ def create_pix_sale(order_id: str, customer_name: str, cpf: str, amount_cents: i
 
 
 def query_payment(payment_id: str) -> dict:
+    if settings.CHECKOUT_DEMO:
+        from . import demo
+        return demo.query_payment(payment_id)
     url = f"{settings.cielo_query_base}/1/sales/{payment_id}"
     with httpx.Client(timeout=30) as client:
         resp = client.get(url, headers=_headers())

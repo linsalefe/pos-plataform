@@ -27,6 +27,19 @@ pos-plataform/
 - Pedidos em SQLite: `checkout/backend/pos_checkout.db` (fora do git).
 - Trocar chave/ambiente: editar `checkout/backend/.env` + `sudo systemctl restart pos-checkout`.
 
+### Demonstração (03/12/2026)
+
+- `CHECKOUT_DEMO=true` no `.env`: a Cielo NÃO é chamada e nada é cobrado (`app/demo.py`).
+  Cartão `4111 1111 1111 1111` aprova, `4000 0000 0000 0002` recusa; o Pix mostra um QR de
+  mentira e confirma sozinho em `DEMO_PIX_CONFIRMA_SEGUNDOS` (20 s). Pedidos ficam com
+  `environment = demo`. Pixel e DashCENAT não carregam na demo.
+- Site de exemplo + checkout: `frontend/` (index.html e obrigado.html vêm do zip do site de
+  dezembro, com o botão "Matricular agora" no card de preço e na barra do celular).
+  Publicado em `https://hub.cenatdata.online/pos-demo/` por `./publicar-demo.sh`.
+- Chaves no `.env` são de PRODUÇÃO (INSTITUTO TRIESTE). Para vender de verdade:
+  `CHECKOUT_DEMO=false` + `sudo systemctl restart pos-checkout`, e cadastrar o Post de
+  Notificação na Cielo.
+
 As seções abaixo são o roteiro original do zip (10/08/2026); os caminhos de deploy delas foram
 substituídos pelos de cima.
 

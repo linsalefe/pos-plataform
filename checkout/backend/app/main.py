@@ -17,7 +17,7 @@ settings = get_settings()
 app = FastAPI(
     title="CENAT Pós EAD — Checkout API",
     version="1.0.0",
-    docs_url="/api/docs" if settings.CIELO_ENV == "sandbox" else None,
+    docs_url="/api/docs" if settings.ambiente in ("sandbox", "demo") else None,
 )
 
 app.add_middleware(
@@ -42,8 +42,10 @@ def startup() -> None:
             "as chamadas à Cielo vão falhar até definir as credenciais no .env"
         )
     logging.info("Ambiente Cielo: %s (%s)", settings.CIELO_ENV, settings.cielo_api_base)
+    if settings.CHECKOUT_DEMO:
+        logging.warning("CHECKOUT_DEMO ligado: a Cielo NÃO é chamada, pagamentos são simulados.")
 
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "environment": settings.CIELO_ENV}
+    return {"ok": True, "environment": settings.ambiente}

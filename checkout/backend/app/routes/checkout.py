@@ -23,7 +23,8 @@ def product():
         "price_avista_cents": settings.PRICE_AVISTA_CENTS,
         "recurrence_qty": settings.RECURRENCE_QTY,
         "recurrence_cents": settings.RECURRENCE_CENTS,
-        "environment": settings.CIELO_ENV,
+        "environment": settings.ambiente,
+        "demo": settings.CHECKOUT_DEMO,
     }
 
 

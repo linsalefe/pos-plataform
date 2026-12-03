@@ -56,7 +56,7 @@ class Order(Base):
     # Pix
     pix_qr_string = Column(Text)
 
-    environment = Column(String(12), default=settings.CIELO_ENV)
+    environment = Column(String(12), default=lambda: settings.ambiente)
     utm_source = Column(String(120))
     utm_campaign = Column(String(120))
 

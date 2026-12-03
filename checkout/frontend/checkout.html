@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Matrícula — Pós em Saúde Mental Infantojuvenil | CENAT</title>
+<title>Matrícula — Pós EAD em Saúde Mental | CENAT</title>
 <meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#1A2E4A" />
 
@@ -11,21 +11,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
 
-<!-- DashCENAT tracking -->
-<script src="https://dash.cenatdata.online/api/v1/track/snippet.js" data-site="cenat-pos-infantojuvenil" async></script>
-<!-- Facebook Pixel -->
-<script>
-!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init','1782093588671371');
-fbq('track','PageView');
-fbq('track','InitiateCheckout');
-</script>
+<!-- DashCENAT e Pixel só carregam fora da demonstração (ver loadTracking no fim da página):
+     visita e "compra" de demo não podem entrar nas métricas nem otimizar anúncio. -->
+<script>window.fbq = window.fbq || function(){};</script>
 
 <style>
 :root{
@@ -133,6 +121,8 @@ input,select{font-family:inherit;font-size:1rem}
 .alert.ok{background:var(--green-bg);color:var(--green)}
 .alert.bad{background:var(--red-bg);color:var(--red)}
 
+.demo-bar{background:#FEF3C7;color:#92400E;text-align:center;font-size:.85rem;font-weight:700;padding:9px 16px;border-bottom:1px solid #FCD34D}
+.demo-hint{background:#FEF3C7;color:#92400E;border-radius:9px;padding:10px 12px;font-size:.8rem;margin-bottom:14px}
 .hidden{display:none!important}
 .spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -141,6 +131,7 @@ input,select{font-family:inherit;font-size:1rem}
 </head>
 <body>
 
+<div class="demo-bar hidden" id="demoBar">Ambiente de demonstração: nenhum pagamento é cobrado.</div>
 <header class="topbar">
   <div class="brand">CENAT <span>· Pós EAD</span></div>
   <div class="secure">
@@ -210,13 +201,18 @@ input,select{font-family:inherit;font-size:1rem}
         <div class="plans">
           <label class="plan sel" id="planRec">
             <input type="radio" name="plan" value="recorrencia" checked />
-            <span><span class="p-t" id="recTitle">20x de R$ 303,75</span><br/><span class="p-s">mensalidades no cartão, por recorrência</span></span>
+            <span><span class="p-t" id="recTitle">20x de R$ 207,00</span><br/><span class="p-s">mensalidades no cartão, por recorrência</span></span>
             <span class="p-badge">Mais escolhido</span>
           </label>
           <label class="plan" id="planAvista">
             <input type="radio" name="plan" value="avista_card" />
-            <span><span class="p-t" id="avistaTitle">R$ 6.075,00 à vista</span><br/><span class="p-s">pagamento único no cartão</span></span>
+            <span><span class="p-t" id="avistaTitle">R$ 4.140,00 à vista</span><br/><span class="p-s">pagamento único no cartão</span></span>
           </label>
+        </div>
+
+        <div class="demo-hint hidden" id="demoHint">
+          Demonstração: use o cartão <b>4111 1111 1111 1111</b>, qualquer validade futura e CVV.
+          Para ver uma recusa, use <b>4000 0000 0000 0002</b>.
         </div>
 
         <div class="field relative" data-f="cardnum">
@@ -271,19 +267,19 @@ input,select{font-family:inherit;font-size:1rem}
   <aside class="summary" aria-label="Resumo do pedido">
     <div class="s-head">
       <span class="tag">Pós-graduação EAD · 360h</span>
-      <h3>Novas Abordagens em Saúde Mental Infantojuvenil — Interlocução no Território</h3>
+      <h3>Saúde Mental: Novas Abordagens e Boas Práticas do Cuidar em Liberdade</h3>
     </div>
     <div class="s-body">
-      <div class="sline"><span>Modalidade</span><b>100% online · assíncrono</b></div>
-      <div class="sline"><span>Certificação</span><b>MEC · Faculdade São Marcos</b></div>
-      <div class="sline"><span>Início</span><b>Imediato após matrícula</b></div>
-      <div class="sline total"><span>Investimento</span><b id="sumPrice">20x R$ 303,75</b></div>
-      <div class="s-de" id="sumDe">de <span>R$ 8.100,00</span> por R$ 6.075,00</div>
+      <div class="sline"><span>Modalidade</span><b>100% online · no seu ritmo</b></div>
+      <div class="sline"><span>Certificação</span><b>MEC · Faculdade de São Marcos</b></div>
+      <div class="sline"><span>Início</span><b>Acesso imediato</b></div>
+      <div class="sline total"><span>Investimento</span><b id="sumPrice">20x R$ 207,00</b></div>
+      <div class="s-de" id="sumDe">de <span>R$ 4.600,00</span> — total R$ 4.140,00</div>
       <div class="s-checks">
-        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Sem TCC tradicional — avaliação por seminários</div>
-        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Clube Carreira CENAT incluso</div>
-        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Dedutível do Imposto de Renda</div>
-        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Garantia de 7 dias — reembolso integral</div>
+        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>10% de desconto da campanha de dezembro</div>
+        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Sem TCC · isenção da taxa de matrícula</div>
+        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Clube Carreira CENAT e Carteira de Estudante</div>
+        <div class="s-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Cancelamento sem multa ao fim do 1º módulo, se não estiver satisfeito(a)</div>
       </div>
       <div class="s-secure">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
@@ -365,13 +361,40 @@ $('f-expiry').addEventListener('input', e => {
 });
 
 /* ═══════════ Preços do backend ═══════════ */
-let PRODUCT = { price_avista_cents: 607500, price_full_cents: 810000, recurrence_qty: 20, recurrence_cents: 30375 };
+let PRODUCT = { price_avista_cents: 414000, price_full_cents: 460000, recurrence_qty: 20, recurrence_cents: 20700 };
 fetch(`${API_BASE}/api/product`).then(r => r.json()).then(p => {
   PRODUCT = p;
   $('recTitle').textContent = `${p.recurrence_qty}x de ${brl(p.recurrence_cents)}`;
   $('avistaTitle').textContent = `${brl(p.price_avista_cents)} à vista`;
+  if (p.demo) {
+    $('demoBar').classList.remove('hidden');
+    $('demoHint').classList.remove('hidden');
+  } else {
+    loadTracking();
+  }
   updateSummary();
 }).catch(() => {});
+
+/* Tracking real (DashCENAT + Pixel Meta). Nunca na demonstração. */
+function loadTracking() {
+  const dash = document.createElement('script');
+  dash.src = 'https://dash.cenatdata.online/api/v1/track/snippet.js';
+  dash.async = true;
+  dash.dataset.site = 'cenat-pos-cuidadoemliberdade-ead-checkout';
+  document.head.appendChild(dash);
+  !function(f,b,e,v,n,t,s){if(f.fbq&&f.fbq.callMethod)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+  n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];
+  s.parentNode.insertBefore(t,s)}(window, document,'script',
+  'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init','1782093588671371');
+  fbq('track','PageView');
+  fbq('track','InitiateCheckout');
+}
+const thanksUrl = (orderId) =>
+  `matricula-confirmada.html?order=${orderId}&status=aprovado${PRODUCT.demo ? '&demo=1' : ''}`;
 
 function currentPlan() {
   if (!$('panePix').classList.contains('hidden')) return 'avista_pix';
@@ -473,8 +496,10 @@ $('payCard').addEventListener('click', async () => {
     });
     const data = await resp.json();
     if (resp.ok && data.approved) {
-      fbq('track', 'Purchase', {value: PRODUCT.price_avista_cents / 100, currency: 'BRL'});
-      location.href = `obrigado.html?order=${data.order_id}&status=aprovado`;
+      const plan = currentPlan();
+      const value = plan === 'recorrencia' ? PRODUCT.recurrence_cents : PRODUCT.price_avista_cents;
+      fbq('track', 'Purchase', {value: value / 100, currency: 'BRL'});
+      location.href = thanksUrl(data.order_id);
     } else {
       showAlert(resp.ok
         ? 'Pagamento não autorizado pela operadora do cartão. Confira os dados ou tente outro cartão.'
@@ -514,7 +539,7 @@ $('payPix').addEventListener('click', async () => {
         if (['confirmed', 'authorized'].includes(st.status)) {
           clearInterval(pixPolling);
           fbq('track', 'Purchase', {value: PRODUCT.price_avista_cents / 100, currency: 'BRL'});
-          location.href = `obrigado.html?order=${data.order_id}&status=aprovado`;
+          location.href = thanksUrl(data.order_id);
         }
       } catch {}
     }, 5000);

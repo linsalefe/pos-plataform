@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Matrícula confirmada — CENAT | Pós EAD Saúde Mental</title>
+<meta name="robots" content="noindex, nofollow" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{--navy:#1A2E4A;--navy-dark:#0F1D30;--gold:#E5A83B;--gold-d:#C8891E;--green:#15803D;--g600:#5A6577;--g200:#D8DFE9}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Source Sans 3',system-ui,sans-serif;background:linear-gradient(160deg,var(--navy-dark),var(--navy));min-height:100vh;display:grid;place-items:center;padding:20px;color:#1E293B}
+.card{background:#fff;border-radius:18px;max-width:520px;width:100%;padding:44px 36px;text-align:center}
+.demo{background:#FEF3C7;color:#92400E;border-radius:9px;padding:9px 12px;font-size:.82rem;font-weight:700;margin-bottom:20px}
+.ic{width:72px;height:72px;border-radius:50%;background:#EAF7EF;display:grid;place-items:center;margin:0 auto 20px}
+.ic svg{width:36px;height:36px;stroke:var(--green);stroke-width:2.5;fill:none}
+h1{font-family:'Inter',sans-serif;font-size:1.5rem;color:var(--navy);margin-bottom:10px}
+p{color:var(--g600);line-height:1.65;margin-bottom:10px}
+.order{font-size:.78rem;color:#8B95A5;margin:16px 0 24px;border:1px dashed var(--g200);border-radius:8px;padding:8px}
+.btn-wa{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(135deg,var(--gold),var(--gold-d));color:#fff;font-weight:700;padding:15px 30px;border-radius:60px;text-decoration:none;box-shadow:0 4px 16px rgba(229,168,59,.4)}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="demo" id="demoBox" hidden>Demonstração: nenhum pagamento foi cobrado.</div>
+  <div class="ic"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+  <h1>Matrícula confirmada! 🎉</h1>
+  <p>Seu pagamento foi aprovado. Em instantes você recebe no seu e-mail o acesso à plataforma e os próximos passos da sua especialização em Saúde Mental.</p>
+  <div class="order" id="orderBox"></div>
+  <a class="btn-wa" href="https://wa.me/5511952137432?text=Ol%C3%A1!%20Acabei%20de%20fazer%20minha%20matr%C3%ADcula%20na%20P%C3%B3s%20EAD%20em%20Sa%C3%BAde%20Mental%20e%20gostaria%20de%20confirmar%20os%20pr%C3%B3ximos%20passos." target="_blank" rel="noopener noreferrer">Falar com a equipe no WhatsApp</a>
+</div>
+<script>
+const p = new URLSearchParams(location.search);
+const order = p.get('order');
+if (order) document.getElementById('orderBox').textContent = 'Nº do pedido: ' + order;
+else document.getElementById('orderBox').remove();
+if (p.get('demo') === '1') {
+  document.getElementById('demoBox').hidden = false;
+} else {
+  // Tracking só em matrícula real.
+  const s = document.createElement('script');
+  s.src = 'https://dash.cenatdata.online/api/v1/track/snippet.js';
+  s.async = true;
+  s.dataset.site = 'cenat-pos-cuidadoemliberdade-ead-matricula';
+  document.head.appendChild(s);
+}
+</script>
+</body>
+</html>
