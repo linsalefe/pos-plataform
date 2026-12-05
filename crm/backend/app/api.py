@@ -41,11 +41,11 @@ async def rota_me(u: Usuario = Depends(usuario_atual)):
 @r.get("/meta")
 async def meta(db: AsyncSession = Depends(get_db), u: Usuario = Depends(usuario_atual)):
     funis = _linhas(await db.execute(text("""
-        SELECT f.id, f.nome, f.ativo, f.modo, f.ordem,
+        SELECT f.id, f.nome, f.ativo, f.modo, f.ordem, f.nome_exact, f.editado,
                (SELECT count(*) FROM crm_leads l WHERE l.funil_id = f.id) AS leads
         FROM crm_funis f ORDER BY f.ativo DESC, f.ordem, leads DESC""")))
     etapas = _linhas(await db.execute(text(
-        "SELECT id, funil_id, nome, posicao, tipo, ativo FROM crm_etapas ORDER BY funil_id, posicao")))
+        "SELECT id, funil_id, nome, posicao, tipo, ativo, nome_exact, editado FROM crm_etapas ORDER BY funil_id, posicao")))
     vendedores = _linhas(await db.execute(text(
         "SELECT id, nome, email, ativo, papel, user_id FROM crm_vendedores ORDER BY ativo DESC, nome")))
     usuarios = _linhas(await db.execute(text(
@@ -214,6 +214,7 @@ class MoverIn(BaseModel):
     etapa: str
     motivo: str | None = None     # obrigatório para etapa de perda
     valor: float | None = None    # opcional para etapa de ganho
+    funil_id: int | None = None   # para levar o lead a outro funil
 
 
 @r.post("/leads/{lead_id}/etapa")
@@ -226,26 +227,27 @@ async def mover(lead_id: int, dados: MoverIn, db: AsyncSession = Depends(get_db)
     if not lead:
         raise HTTPException(404, "Lead não encontrado")
     etapa = dados.etapa.strip()
+    funil = dados.funil_id or lead["funil_id"]
     tipo = "perdido" if etapa == DESCARTE else (await db.execute(text(
-        "SELECT tipo FROM crm_etapas WHERE funil_id=:f AND trim(nome)=:n LIMIT 1"),
-        {"f": lead["funil_id"], "n": etapa})).scalar()
+        "SELECT tipo FROM crm_etapas WHERE funil_id=:f AND trim(nome)=:n AND ativo LIMIT 1"),
+        {"f": funil, "n": etapa})).scalar()
     if tipo is None:
         raise HTTPException(400, "Etapa não existe neste funil")
-    if (lead["etapa"] or "").strip() == etapa:
+    if (lead["etapa"] or "").strip() == etapa and funil == lead["funil_id"]:
         return {"ok": True, "de": lead["etapa"], "sem_mudanca": True}
     motivo = (dados.motivo or "").strip() or None
     if tipo == "perdido" and not motivo:
         raise HTTPException(400, "Informe o motivo da perda")
     agora = agora_sp()
-    await db.execute(text("""UPDATE crm_leads SET etapa=:e, etapa_desde=:a, etapa_crm_em=:a,
+    await db.execute(text("""UPDATE crm_leads SET etapa=:e, funil_id=:fn, etapa_desde=:a, etapa_crm_em=:a,
                              valor_previsto = coalesce(:v, valor_previsto) WHERE id=:id"""),
-                     {"e": etapa, "a": agora, "id": lead_id, "v": dados.valor if tipo == "ganho" else None})
+                     {"e": etapa, "fn": funil, "a": agora, "id": lead_id, "v": dados.valor if tipo == "ganho" else None})
     nid = (await db.execute(text("SELECT coalesce(least(min(id), 0), 0) - 1 FROM crm_lead_etapas"))).scalar()
     await db.execute(text("""
         INSERT INTO crm_lead_etapas (id, lead_id, de, para, funil_de, funil_para, em, descarte, origem,
                                      usuario_id, motivo, valor)
-        VALUES (:id, :l, :de, :para, :f, :f, :em, :desc, 'crm', :u, :motivo, :valor)"""),
-        {"id": nid, "l": lead_id, "de": (lead["etapa"] or "").strip() or None, "para": etapa, "f": lead["funil_id"],
+        VALUES (:id, :l, :de, :para, :f, :fn, :em, :desc, 'crm', :u, :motivo, :valor)"""),
+        {"id": nid, "l": lead_id, "de": (lead["etapa"] or "").strip() or None, "para": etapa, "f": lead["funil_id"], "fn": funil,
          "em": agora, "desc": tipo == "perdido", "u": u.id, "motivo": motivo,
          "valor": dados.valor if tipo == "ganho" else None})
     await db.commit()
@@ -493,25 +495,6 @@ async def reunioes(de: date, ate: date, consultora: str | None = None, tipo: str
 
 
 # ------------------------------------------------------------------ config (admin)
-class FunilPatch(BaseModel):
-    modo: str | None = None
-    ordem: int | None = None
-    ativo: bool | None = None
-
-
-@r.patch("/config/funis/{fid}")
-async def config_funil(fid: int, dados: FunilPatch, db: AsyncSession = Depends(get_db),
-                       u: Usuario = Depends(so_admin)):
-    campos = dados.model_dump(exclude_unset=True)
-    if "modo" in campos and campos["modo"] not in ("espelho", "nativo"):
-        raise HTTPException(400, "Modo inválido")
-    if campos:
-        sets = ", ".join(f"{k} = :{k}" for k in campos)
-        await db.execute(text(f"UPDATE crm_funis SET {sets} WHERE id = :id"), campos | {"id": fid})
-        await db.commit()
-    return {"ok": True}
-
-
 class VendedorPatch(BaseModel):
     papel: str | None = None
     user_id: int | None = None

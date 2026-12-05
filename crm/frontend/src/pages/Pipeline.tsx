@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlarmClock, ArrowRightLeft, CalendarClock, ChevronsLeftRight, Clock, Columns3, GitCompareArrows, Hourglass,
-  Info, ListPlus, ListTodo, MessageCircle, PhoneCall, Search, Undo2, UserRound, X,
+  Info, ListPlus, ListTodo, MessageCircle, PhoneCall, Search, Settings2, Undo2, UserRound, X,
 } from "lucide-react";
 import { api } from "../api";
 import { Cabecalho, useApp } from "../App";
@@ -116,6 +116,7 @@ export default function Pipeline() {
         <select className="inp font-medium" value={funil} onChange={(e) => setFunil(e.target.value)}>
           {ativos.map((x) => <option key={x.id} value={x.id}>{x.nome.trim()} ({n(x.leads)})</option>)}
         </select>
+        {usuario.admin && <button className="btn-s" title="Criar funis e editar etapas" onClick={() => nav(`/funis?f=${funil}`)}><Settings2 size={15} />Editar funil</button>}
       </Cabecalho>
 
       {/* filtros */}

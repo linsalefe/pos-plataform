@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { CalendarDays, CheckSquare, Columns3, ExternalLink, LayoutDashboard, LogOut, Menu, Settings, Users, X } from "lucide-react";
+import { CalendarDays, CheckSquare, Columns3, ExternalLink, LayoutDashboard, LogOut, Menu, Settings, Users, Workflow, X } from "lucide-react";
 import { api, getToken, setToken, Usuario } from "./api";
 import { Avatar } from "./ui";
 import Login from "./pages/Login";
@@ -11,10 +11,11 @@ import LeadFicha from "./pages/LeadFicha";
 import Agenda from "./pages/Agenda";
 import Tarefas from "./pages/Tarefas";
 import Config from "./pages/Config";
+import Funis from "./pages/Funis";
 
 export type Meta = {
-  funis: { id: number; nome: string; ativo: boolean; modo: string; ordem: number; leads: number }[];
-  etapas: { id: number; funil_id: number; nome: string; posicao: number; tipo: string; ativo: boolean }[];
+  funis: { id: number; nome: string; ativo: boolean; modo: string; ordem: number; leads: number; nome_exact?: string | null; editado?: boolean }[];
+  etapas: { id: number; funil_id: number; nome: string; posicao: number; tipo: string; ativo: boolean; nome_exact?: string | null; editado?: boolean }[];
   vendedores: { id: number; nome: string; email: string; ativo: boolean; papel: string; user_id: number | null }[];
   usuarios: { id: number; nome: string; email: string; role: string; papel: string }[];
   cursos: { sub_origem: string; nome: string; n: number }[];
@@ -71,7 +72,7 @@ export default function App() {
   if (!usuario) return loc.pathname === "/login" ? <Login onEntrar={entrar} /> : <Navigate to="/login" replace />;
   if (!meta) return <Abertura />;
 
-  const itens = [...MENU, ...(usuario.admin ? [{ to: "/config", rot: "Configurações", ic: Settings }] : [])];
+  const itens = [...MENU, ...(usuario.admin ? [{ to: "/funis", rot: "Funis e etapas", ic: Workflow }, { to: "/config", rot: "Configurações", ic: Settings }] : [])];
   // A ficha do lead anima junto com a lista de leads; o resto anima por rota.
   const chave = loc.pathname.startsWith("/leads/") ? "/ficha" + loc.pathname : loc.pathname;
 
@@ -129,6 +130,7 @@ export default function App() {
               <Route path="/agenda" element={<Agenda />} />
               <Route path="/tarefas" element={<Tarefas />} />
               <Route path="/config" element={<Config />} />
+              <Route path="/funis" element={<Funis />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>

@@ -31,6 +31,8 @@ class Funil(Base):
     ativo = Column(Boolean, nullable=False, default=True)
     modo = Column(String(10), nullable=False, default="espelho", server_default="espelho")
     ordem = Column(Integer, nullable=False, default=0, server_default="0")
+    nome_exact = Column(String(120))                     # nome na Exact (o `nome` pode ser editado no CRM)
+    editado = Column(Boolean, nullable=False, default=False, server_default="false")
 
 
 class Etapa(Base):
@@ -42,6 +44,8 @@ class Etapa(Base):
     gate_type = Column(Integer)
     ativo = Column(Boolean, nullable=False, default=True)
     tipo = Column(String(10), nullable=False, default="aberta")   # aberta | ganho | perdido
+    nome_exact = Column(String(120))
+    editado = Column(Boolean, nullable=False, default=False, server_default="false")   # ver funis.py
 
 
 class Vendedor(Base):

@@ -27,6 +27,7 @@ export default function LeadFicha() {
   const [aba, setAba] = useState("linha");
   const [modal, setModal] = useState<"" | "atividade" | "tarefa" | "etapa">("");
   const [confirmar, setConfirmar] = useState<{ nome: string; tipo: string } | null>(null);
+  const [funilAlvo, setFunilAlvo] = useState<number | null>(null);
 
   const carregar = () => api(`/leads/${id}`).then(setD).catch((e) => setErro(e.message));
   useEffect(() => { setD(null); carregar(); }, [id]);
@@ -42,7 +43,9 @@ export default function LeadFicha() {
   const fone55 = fone.startsWith("55") ? fone : "55" + fone;
   const funil = meta.funis.find((f) => f.id === l.funil_id);
   const etapasFunil = etapasDoFunil(meta, l.funil_id);
-  const moverPara = (etapa: string, extra: any = {}) => api(`/leads/${l.id}/etapa`, { method: "POST", body: { etapa, ...extra } }).then(() => { setModal(""); setConfirmar(null); carregar(); }).catch((x) => alert(x.message));
+  const alvo = funilAlvo ?? l.funil_id;
+  const etapasAlvo = etapasDoFunil(meta, alvo);
+  const moverPara = (etapa: string, extra: any = {}) => api(`/leads/${l.id}/etapa`, { method: "POST", body: { etapa, funil_id: alvo, ...extra } }).then(() => { setModal(""); setConfirmar(null); setFunilAlvo(null); carregar(); }).catch((x) => alert(x.message));
   const difExact = l.etapa_exact && l.etapa_exact.trim() !== (l.etapa || "").trim();
   const idxEtapa = etapasFunil.findIndex((e) => e.nome.trim() === l.etapa?.trim());
 
@@ -244,10 +247,14 @@ export default function LeadFicha() {
       {modal === "atividade" && <NovaAtividade id={l.id} onClose={() => setModal("")} onOk={() => { setModal(""); carregar(); }} />}
       {modal === "tarefa" && <NovaTarefa leadId={l.id} onClose={() => setModal("")} onOk={() => { setModal(""); carregar(); }} usuarioId={usuario.id} />}
       {modal === "etapa" && (
-        <Modal titulo="Mover para etapa" onClose={() => setModal("")}>
+        <Modal titulo="Mover para etapa" onClose={() => { setModal(""); setFunilAlvo(null); }}>
           <p className="mb-3 text-xs text-slate-500">Muda a etapa só no CRM. A Exact não é alterada; se o lead for movido lá depois, o CRM acompanha.</p>
-          <div className="space-y-1.5">{etapasFunil.map((e) => (
-            <button key={e.nome} disabled={e.nome === l.etapa?.trim()} className={`btn-s w-full justify-start ${e.tipo === "ganho" ? "!text-emerald-700" : e.tipo === "perdido" ? "!text-red-600" : ""}`}
+          <label className="mb-3 block text-xs font-medium text-slate-500">Funil
+            <select className="inp mt-1 w-full" value={alvo} onChange={(e) => setFunilAlvo(Number(e.target.value))}>
+              {meta.funis.filter((f) => f.ativo || f.id === l.funil_id).map((f) => <option key={f.id} value={f.id}>{f.nome.trim()}{f.id === l.funil_id ? " (atual)" : ""}</option>)}
+            </select></label>
+          <div className="space-y-1.5">{etapasAlvo.map((e) => (
+            <button key={e.nome} disabled={alvo === l.funil_id && e.nome === l.etapa?.trim()} className={`btn-s w-full justify-start ${e.tipo === "ganho" ? "!text-emerald-700" : e.tipo === "perdido" ? "!text-red-600" : ""}`}
               onClick={() => e.tipo === "aberta" ? moverPara(e.nome) : (setModal(""), setConfirmar(e))}>{e.nome}</button>
           ))}</div>
         </Modal>

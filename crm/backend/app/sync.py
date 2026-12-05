@@ -25,6 +25,7 @@ from .config import get_settings
 from .db import Sessao
 from .models import (Etapa, Funil, Lead, LeadEtapa, MotivoDescarte, Produto, Reuniao,
                      SyncEstado, Tarefa, Venda, Vendedor)
+from .funis import mapa_etapas, traduzir
 from .util import agora_sp, chave_telefone, parede, tipo_etapa, utc_para_sp
 
 log = logging.getLogger("crm.sync")
@@ -37,12 +38,12 @@ def _iso_utc(dt_sp) -> str:
     return (dt_sp + timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-async def _upsert(db, modelo, linhas: list[dict], chave: str = "id", nao_mexer: tuple = ()):
+async def _upsert(db, modelo, linhas: list[dict], chave: str = "id", nao_mexer: tuple = (), onde=None):
     if not linhas:
         return
     stmt = insert(modelo).values(linhas)
     cols = {c: stmt.excluded[c] for c in linhas[0] if c != chave and c not in nao_mexer}
-    await db.execute(stmt.on_conflict_do_update(index_elements=[chave], set_=cols))
+    await db.execute(stmt.on_conflict_do_update(index_elements=[chave], set_=cols, where=onde))
 
 
 async def _estado(db, recurso: str) -> SyncEstado:
@@ -56,13 +57,19 @@ async def _estado(db, recurso: str) -> SyncEstado:
 # ---------------------------------------------------------------- meta
 async def sync_meta(db) -> int:
     funis = await exact.get("Funnels", top=100)
-    await _upsert(db, Funil, [{"id": f["id"], "nome": f["value"], "ativo": f["active"]}
-                              for f in funis])
+    # o que o gestor editou no CRM (editado = true) não é sobrescrito; só o nome_exact acompanha
+    await _upsert(db, Funil, [{"id": f["id"], "nome": f["value"], "nome_exact": f["value"], "ativo": f["active"]}
+                              for f in funis], onde=(Funil.editado.is_(False)))
     etapas = await exact.get("Stages", top=500)
     await _upsert(db, Etapa, [{
-        "id": e["id"], "funil_id": e["funnelId"], "nome": e["value"], "posicao": e["position"],
-        "gate_type": e.get("gateType"), "ativo": e["active"], "tipo": tipo_etapa(e["value"]),
-    } for e in etapas])
+        "id": e["id"], "funil_id": e["funnelId"], "nome": e["value"], "nome_exact": e["value"],
+        "posicao": e["position"], "gate_type": e.get("gateType"), "ativo": e["active"],
+        "tipo": tipo_etapa(e["value"]),
+    } for e in etapas], onde=(Etapa.editado.is_(False)))
+    for tabela, itens in (("crm_funis", funis), ("crm_etapas", etapas)):
+        for x in itens:
+            await db.execute(text(f"UPDATE {tabela} SET nome_exact = :n WHERE id = :id AND editado "
+                                  "AND nome_exact IS DISTINCT FROM :n"), {"n": x["value"], "id": x["id"]})
     vend = await exact.get("Sellers", top=200)
     await _upsert(db, Vendedor, [{
         "id": v["id"], "nome": f"{v['name']} {v.get('lastName') or ''}".strip(),
@@ -106,6 +113,10 @@ async def _gravar_leads(db, itens: list[dict]) -> list[int]:
     """Lead novo entra com a etapa da Exact. Lead existente: o upsert só atualiza o espelho
     (`etapa_exact`); quem decide se `etapa` acompanha é `_seguir_exact` (ver models.py)."""
     linhas = [_lead_linha(l) for l in itens]
+    mapa = await mapa_etapas(db)   # etapas renomeadas no CRM: o lead entra com o nome do CRM
+    for lin in linhas:
+        lin["etapa"] = traduzir(mapa, lin["funil_id"], lin["etapa"])
+        lin["etapa_exact"] = traduzir(mapa, lin["funil_exact_id"], lin["etapa_exact"])
     # Lead criado só no CRM (Exact fora do ar na hora do cadastro) que apareceu agora na Exact:
     # funde no id da Exact antes do upsert, para não virar dois.
     from .entrada import nativo_do_telefone, trocar_id
@@ -166,6 +177,10 @@ async def _gravar_pipeline(db, itens: list[dict]):
                 "descarte": bool(s.get("discardedStage")), "origem": "exact",
             })
     linhas = list({x["id"]: x for x in linhas}.values())   # a Exact repete transições
+    mapa = await mapa_etapas(db)
+    for x in linhas:
+        x["de"] = traduzir(mapa, x["funil_de"], x["de"])
+        x["para"] = traduzir(mapa, x["funil_para"], x["para"])
     for i in range(0, len(linhas), 2000):
         await _upsert(db, LeadEtapa, linhas[i:i + 2000])
     if leads:
