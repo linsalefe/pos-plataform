@@ -20,14 +20,14 @@ export default function Config() {
       <div className="stagger grid gap-5 px-6 pb-10 pt-5 lg:px-8 xl:grid-cols-2">
         <div className="card overflow-hidden">
           <div className="p-5"><h3 className="font-semibold text-ink">Funis</h3>
-            <p className="text-xs text-slate-500"><b>Espelho</b>: a Exact manda na etapa (padrão). <b>Nativo</b>: o CRM passa a mandar na etapa e os cards ficam arrastáveis; a Exact continua trazendo leads novos.</p></div>
+            <p className="text-xs text-slate-500"><b>Paralelo</b> (transição): a Exact continua sendo usada e o CRM tem a própria etapa. Mover no CRM não altera a Exact; se o lead for movido na Exact depois, o CRM acompanha. <b>Nativo</b>: o CRM manda sozinho e ignora os movimentos feitos na Exact (a Exact só traz leads novos).</p></div>
           <table className="w-full"><thead><tr><th className="th">Funil</th><th className="th text-right">Leads</th><th className="th">Modo</th></tr></thead>
             <tbody>{meta.funis.map((f) => (
               <tr key={f.id} className="hover:bg-brand-50/40"><td className="td">{f.nome.trim()} {!f.ativo && <Badge>inativo</Badge>}</td><td className="td text-right tabular-nums">{n(f.leads)}</td>
                 <td className="td"><select className="inp" value={f.modo} onChange={(e) => {
-                  if (e.target.value === "nativo" && !confirm(`Passar "${f.nome.trim()}" para NATIVO? A partir daí, mudanças de etapa feitas na Exact deixam de aparecer aqui para leads que já existem.`)) return;
+                  if (e.target.value === "nativo" && !confirm(`Passar "${f.nome.trim()}" para NATIVO? A partir daí, movimentos feitos na Exact deixam de mudar a etapa no CRM para leads que já existem.`)) return;
                   funil(f.id, { modo: e.target.value });
-                }}><option value="espelho">Espelho da Exact</option><option value="nativo">Nativo (CRM)</option></select></td></tr>
+                }}><option value="espelho">Paralelo (Exact + CRM)</option><option value="nativo">Nativo (só CRM)</option></select></td></tr>
             ))}</tbody></table>
         </div>
 

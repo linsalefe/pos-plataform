@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRightLeft, Bot, CalendarDays, Clock, ExternalLink, File
 import { api } from "../api";
 import { useApp } from "../App";
 import { Avatar, Badge, brl, desde, dt, Erro, Modal, tel, TIPO_REUNIAO, Vazio } from "../ui";
+import { ConfirmarEtapa, etapasDoFunil } from "../components/MoverEtapa";
 
 const RES: Record<string, [string, string]> = { atendeu: ["Atendeu", "green"], nao_atendeu: ["Não atendeu", "amber"], caixa_postal: ["Caixa postal", "slate"], numero_invalido: ["Número inválido", "red"] };
 const TIPO_AT: Record<string, [string, any]> = { ligacao: ["Ligação", Phone], whatsapp: ["WhatsApp", MessageCircle], email: ["E-mail", Mail], nota: ["Nota", StickyNote] };
@@ -24,6 +25,7 @@ export default function LeadFicha() {
   const [erro, setErro] = useState("");
   const [aba, setAba] = useState("linha");
   const [modal, setModal] = useState<"" | "atividade" | "tarefa" | "etapa">("");
+  const [confirmar, setConfirmar] = useState<{ nome: string; tipo: string } | null>(null);
 
   const carregar = () => api(`/leads/${id}`).then(setD).catch((e) => setErro(e.message));
   useEffect(() => { setD(null); carregar(); }, [id]);
@@ -38,7 +40,9 @@ export default function LeadFicha() {
   const fone = tel(l.telefone1);
   const fone55 = fone.startsWith("55") ? fone : "55" + fone;
   const funil = meta.funis.find((f) => f.id === l.funil_id);
-  const etapasFunil = meta.etapas.filter((e) => e.funil_id === l.funil_id && e.ativo);
+  const etapasFunil = etapasDoFunil(meta, l.funil_id);
+  const moverPara = (etapa: string, extra: any = {}) => api(`/leads/${l.id}/etapa`, { method: "POST", body: { etapa, ...extra } }).then(() => { setModal(""); setConfirmar(null); carregar(); }).catch((x) => alert(x.message));
+  const difExact = l.etapa_exact && l.etapa_exact.trim() !== (l.etapa || "").trim();
   const idxEtapa = etapasFunil.findIndex((e) => e.nome.trim() === l.etapa?.trim());
 
   const patch = (body: any) => api(`/leads/${id}`, { method: "PATCH", body }).then(carregar);
@@ -74,6 +78,7 @@ export default function LeadFicha() {
                   <span>{l.curso}</span>
                   <Badge cor="blue">{funil?.nome.trim()} › {l.etapa?.trim()}</Badge>
                   <span className="flex items-center gap-1 text-xs text-slate-400"><Clock size={12} />há {desde(l.etapa_desde || l.registrado_em)} na etapa</span>
+                  {difExact && <Badge cor="orange">na Exact: {l.etapa_exact.trim()}</Badge>}
                 </div>
               </div>
             </div>
@@ -81,7 +86,7 @@ export default function LeadFicha() {
               {fone && <a className="btn-s" href={`tel:+${fone55}`}><Phone size={15} />Ligar</a>}
               {fone && <a className="btn-s hover:!border-emerald-300 hover:!bg-emerald-50 hover:!text-emerald-700" target="_blank" href={`https://wa.me/${fone55}`}><MessageCircle size={15} />WhatsApp</a>}
               <button className="btn-s" onClick={() => setModal("tarefa")}><ListPlus size={15} />Tarefa</button>
-              {l.modo === "nativo" && <button className="btn-s" onClick={() => setModal("etapa")}><ArrowRightLeft size={15} />Mover etapa</button>}
+              <button className="btn-s" onClick={() => setModal("etapa")}><ArrowRightLeft size={15} />Mover etapa</button>
               {l.link_publico && <a className="btn-s" target="_blank" href={l.link_publico}><ExternalLink size={15} />Exact</a>}
               <button className="btn-a" onClick={() => setModal("atividade")}><Plus size={16} />Registrar contato</button>
             </div>
@@ -92,7 +97,7 @@ export default function LeadFicha() {
                 const atual = e.nome.trim() === l.etapa?.trim();
                 const antes = etapasFunil.indexOf(e) < idxEtapa;
                 return (
-                  <div key={e.id} className="min-w-20 flex-1" title={e.nome.trim()}>
+                  <div key={e.nome} className="min-w-20 flex-1" title={e.nome.trim()}>
                     <div className={`h-1.5 rounded-full ${atual ? (e.tipo === "perdido" ? "bg-red-400" : e.tipo === "ganho" ? "bg-emerald-500" : "bg-accent-500") : antes ? "bg-brand-500" : "bg-slate-200"} bar-grow`} style={{ animationDelay: `${i * 0.05}s` }} />
                     <div className={`mt-1 truncate text-[10px] ${atual ? "font-semibold text-ink" : "text-slate-400"}`}>{e.nome.trim()}</div>
                   </div>
@@ -171,7 +176,7 @@ export default function LeadFicha() {
                             <div className="flex flex-wrap items-center gap-2"><b>{TIPO_AT[x.a.tipo]?.[0]}</b>{x.a.resultado && <Badge cor={RES[x.a.resultado]?.[1]}>{RES[x.a.resultado]?.[0]}</Badge>}<span className="text-xs text-slate-400">por {x.a.usuario_nome}</span>{x.a.exact_timeline && <Badge>na Exact</Badge>}</div>
                             {x.a.descricao && <div className="mt-1.5 whitespace-pre-wrap rounded-lg bg-slate-50 p-2.5 text-slate-600">{x.a.descricao}</div>}
                           </>}
-                          {x.tipo === "etapa" && <div>{x.h.de ? <><span className="text-slate-500">{x.h.de.trim()}</span> → </> : "Entrou em "}<b>{x.h.para?.trim()}</b> {x.h.descarte && <Badge cor="red">descarte</Badge>} <span className="text-xs text-slate-400">{x.h.origem === "crm" ? `no CRM por ${x.h.usuario || ""}` : "na Exact"}</span></div>}
+                          {x.tipo === "etapa" && <div>{x.h.de ? <><span className="text-slate-500">{x.h.de.trim()}</span> → </> : "Entrou em "}<b>{x.h.para?.trim()}</b> {x.h.descarte && <Badge cor="red">descarte</Badge>}{x.h.motivo && <span className="text-slate-500">· {x.h.motivo}</span>}{x.h.valor && <Badge cor="green">{brl(x.h.valor)}</Badge>} <span className="text-xs text-slate-400">{x.h.origem === "crm" ? `no CRM por ${x.h.usuario || ""}` : "na Exact"}</span></div>}
                           {x.tipo === "reuniao" && <div className="flex flex-wrap items-center gap-1.5">Reunião marcada para <b>{dt(x.r.inicio)}</b> com {x.r.consultora_nome || "—"} <Badge cor={TIPO_REUNIAO[x.r.tipo]?.[1]}>{TIPO_REUNIAO[x.r.tipo]?.[0] || x.r.tipo}</Badge> <span className="text-xs text-slate-400">por {x.r.sdr_nome || "—"}</span></div>}
                           {x.tipo === "venda" && <div><b className="text-accent-600">Venda</b> de <b>{brl(x.v.valor)}</b> · {x.v.consultora_nome}</div>}
                           {x.tipo === "twilio" && <div>Ligação pelo Hub ({x.c.user_name || "—"}) <Badge cor={x.c.status === "completed" ? "green" : "amber"}>{x.c.status === "completed" ? `${x.c.duration || 0}s` : x.c.status}</Badge></div>}
@@ -230,12 +235,15 @@ export default function LeadFicha() {
       {modal === "tarefa" && <NovaTarefa leadId={l.id} onClose={() => setModal("")} onOk={() => { setModal(""); carregar(); }} usuarioId={usuario.id} />}
       {modal === "etapa" && (
         <Modal titulo="Mover para etapa" onClose={() => setModal("")}>
+          <p className="mb-3 text-xs text-slate-500">Muda a etapa só no CRM. A Exact não é alterada; se o lead for movido lá depois, o CRM acompanha.</p>
           <div className="space-y-1.5">{etapasFunil.map((e) => (
-            <button key={e.id} disabled={e.nome.trim() === l.etapa?.trim()} className="btn-s w-full justify-start"
-              onClick={() => api(`/leads/${l.id}/etapa`, { method: "POST", body: { etapa: e.nome } }).then(() => { setModal(""); carregar(); }).catch((x) => alert(x.message))}>{e.nome.trim()}</button>
+            <button key={e.nome} disabled={e.nome === l.etapa?.trim()} className={`btn-s w-full justify-start ${e.tipo === "ganho" ? "!text-emerald-700" : e.tipo === "perdido" ? "!text-red-600" : ""}`}
+              onClick={() => e.tipo === "aberta" ? moverPara(e.nome) : (setModal(""), setConfirmar(e))}>{e.nome}</button>
           ))}</div>
         </Modal>
       )}
+      {confirmar && <ConfirmarEtapa etapa={confirmar.nome} tipo={confirmar.tipo} nome={l.nome} valorAtual={l.valor_previsto}
+        onClose={() => setConfirmar(null)} onOk={(x) => moverPara(confirmar.nome, x)} />}
     </div>
   );
 }
@@ -278,11 +286,11 @@ function Opcao({ ativo, onClick, children }: { ativo: boolean; onClick: () => vo
   return <button onClick={onClick} className={`flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-medium transition-all duration-200 ${ativo ? "border-brand-500 bg-brand-50 text-brand-700 shadow-sm" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>{children}</button>;
 }
 
-function NovaAtividade({ id, onClose, onOk }: { id: number; onClose: () => void; onOk: () => void }) {
+export function NovaAtividade({ id, onClose, onOk }: { id: number; onClose: () => void; onOk: () => void }) {
   const [tipo, setTipo] = useState("ligacao");
   const [resultado, setResultado] = useState("atendeu");
   const [descricao, setDescricao] = useState("");
-  const [exact, setExact] = useState(true);
+  const [exact, setExact] = useState(false);
   const [indo, setIndo] = useState(false);
   const salvar = async () => {
     setIndo(true);

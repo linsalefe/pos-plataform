@@ -7,8 +7,23 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import api, dash, sync
 from .config import get_settings
+from sqlalchemy import text
+
 from .db import engine
 from .models import Base
+
+# create_all não acrescenta coluna em tabela que já existe: as novas entram aqui.
+_MIGRACOES = [
+    "ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS etapa_crm_em timestamp",
+    "ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS etapa_exact varchar(120)",
+    "ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS funil_exact_id integer",
+    "ALTER TABLE crm_leads ADD COLUMN IF NOT EXISTS etapa_exact_desde timestamp",
+    "ALTER TABLE crm_lead_etapas ADD COLUMN IF NOT EXISTS motivo varchar(255)",
+    "ALTER TABLE crm_lead_etapas ADD COLUMN IF NOT EXISTS valor numeric(12,2)",
+    # primeira vez: o que está em `etapa` hoje é o que veio da Exact
+    """UPDATE crm_leads SET etapa_exact = etapa, funil_exact_id = funil_id, etapa_exact_desde = etapa_desde
+       WHERE etapa_exact IS NULL AND funil_exact_id IS NULL""",
+]
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 settings = get_settings()
@@ -25,6 +40,8 @@ _tarefas: list = []
 async def _subir():
     async with engine.begin() as c:
         await c.run_sync(Base.metadata.create_all)   # só as crm_* (metadata própria)
+        for sql in _MIGRACOES:
+            await c.execute(text(sql))
     if settings.SYNC_LIGADO:
         _tarefas.append(asyncio.create_task(sync.laco()))
 

@@ -83,7 +83,7 @@ def _filtros_lead(q, funil_id, etapa, sdr, curso, origem, de, ate, responsavel) 
     if funil_id:
         w.append("l.funil_id = :funil"); p["funil"] = funil_id
     if etapa:
-        w.append("l.etapa = :etapa"); p["etapa"] = etapa
+        w.append("trim(l.etapa) = trim(:etapa)"); p["etapa"] = etapa
     if sdr:
         w.append("l.sdr_nome = :sdr"); p["sdr"] = sdr
     if curso:
@@ -103,7 +103,10 @@ _COLS_LEAD = """l.id, l.nome, l.telefone1, l.email, l.funil_id, f.nome AS funil,
     l.sdr_nome, l.origem, l.sub_origem, l.registrado_em, l.atualizado_em, l.responsavel_user_id,
     u.name AS responsavel, l.valor_previsto, l.link_publico,
     (SELECT max(r.inicio) FROM crm_reunioes r WHERE r.lead_id = l.id AND r.tipo = 'Vigente') AS reuniao_vigente,
-    (SELECT count(*) FROM crm_tarefas t WHERE t.lead_id = l.id AND t.status = 'aberta') AS tarefas_abertas"""
+    (SELECT count(*) FROM crm_tarefas t WHERE t.lead_id = l.id AND t.status = 'aberta') AS tarefas_abertas,
+    (SELECT count(*) FROM crm_tarefas t WHERE t.lead_id = l.id AND t.status = 'aberta'
+        AND t.vence_em < (now() AT TIME ZONE 'America/Sao_Paulo')) AS tarefas_atrasadas,
+    l.etapa_exact, l.funil_exact_id, l.etapa_crm_em"""
 
 
 @r.get("/leads")
@@ -125,11 +128,46 @@ async def leads(q: str | None = None, funil_id: int | None = None, etapa: str | 
 
 
 # ------------------------------------------------------------------ pipeline (kanban)
+# Na Exact o descarte é um FLAG, não uma etapa do cadastro, mas o lead volta com
+# stage='Descartado'. No CRM ele vira a coluna de perda de todo funil.
+DESCARTE = "Descartado"
+
+def _filtros_pipeline(funil_id, q, sdr, curso, responsavel, parados, com_reuniao, atrasadas,
+                      divergentes) -> tuple[str, dict]:
+    where, p = _filtros_lead(q, funil_id, None, sdr, curso, None, None, None, responsavel)
+    w = [where]
+    if parados:
+        w.append("l.etapa_desde < (now() AT TIME ZONE 'America/Sao_Paulo') - make_interval(days => :parados)")
+        p["parados"] = parados
+    if com_reuniao:
+        w.append("EXISTS (SELECT 1 FROM crm_reunioes r WHERE r.lead_id = l.id AND r.tipo = 'Vigente')")
+    if atrasadas:
+        w.append("""EXISTS (SELECT 1 FROM crm_tarefas t WHERE t.lead_id = l.id AND t.status = 'aberta'
+                    AND t.vence_em < (now() AT TIME ZONE 'America/Sao_Paulo'))""")
+    if divergentes:
+        w.append("(trim(l.etapa) IS DISTINCT FROM trim(l.etapa_exact) OR l.funil_id IS DISTINCT FROM l.funil_exact_id)")
+    return " AND ".join(w), p
+
+
+async def _cards(db, where: str, p: dict, etapa: str | None, lim: int, off: int = 0) -> list[dict]:
+    filtro_etapa = "AND trim(l.etapa) = trim(:etapa_col)" if etapa is not None else ""
+    linhas = _linhas(await db.execute(text(f"""
+        SELECT * FROM (
+          SELECT {_COLS_LEAD}, row_number() OVER (PARTITION BY trim(l.etapa)
+                 ORDER BY l.etapa_desde DESC NULLS LAST, l.registrado_em DESC, l.id) rn
+          FROM crm_leads l LEFT JOIN crm_funis f ON f.id = l.funil_id
+          LEFT JOIN users u ON u.id = l.responsavel_user_id WHERE {where} {filtro_etapa}) x
+        WHERE rn > :off AND rn <= :off + :lim"""), p | {"lim": lim, "off": off, "etapa_col": etapa}))
+    return [c | {"curso": curso_de(c["sub_origem"])} for c in linhas]
+
+
 @r.get("/pipeline")
 async def pipeline(funil_id: int, q: str | None = None, sdr: str | None = None,
-                   curso: str | None = None, por_etapa: int = Query(30, le=100),
+                   curso: str | None = None, responsavel: int | None = None, parados: int | None = None,
+                   com_reuniao: bool = False, atrasadas: bool = False, divergentes: bool = False,
+                   por_etapa: int = Query(30, le=100),
                    db: AsyncSession = Depends(get_db), u: Usuario = Depends(usuario_atual)):
-    where, p = _filtros_lead(q, funil_id, None, sdr, curso, None, None, None, None)
+    where, p = _filtros_pipeline(funil_id, q, sdr, curso, responsavel, parados, com_reuniao, atrasadas, divergentes)
     funil = (await db.execute(text("SELECT id, nome, modo FROM crm_funis WHERE id = :f"),
                               {"f": funil_id})).mappings().first()
     if not funil:
@@ -138,65 +176,80 @@ async def pipeline(funil_id: int, q: str | None = None, sdr: str | None = None,
         SELECT nome, posicao, tipo FROM crm_etapas WHERE funil_id = :f AND ativo ORDER BY posicao"""),
         {"f": funil_id}))
     contagem = {x["etapa"]: x for x in _linhas(await db.execute(text(f"""
-        SELECT l.etapa, count(*) n, coalesce(sum(l.valor_previsto),0) valor
-        FROM crm_leads l WHERE {where} GROUP BY l.etapa"""), p))}
-    p["lim"] = por_etapa
-    cards = _linhas(await db.execute(text(f"""
-        SELECT * FROM (
-          SELECT {_COLS_LEAD}, row_number() OVER (PARTITION BY l.etapa
-                 ORDER BY l.etapa_desde DESC NULLS LAST, l.registrado_em DESC) rn
-          FROM crm_leads l LEFT JOIN crm_funis f ON f.id = l.funil_id
-          LEFT JOIN users u ON u.id = l.responsavel_user_id WHERE {where}) x
-        WHERE rn <= :lim"""), p))
+        SELECT trim(l.etapa) etapa, count(*) n, coalesce(sum(l.valor_previsto),0) valor,
+               count(*) FILTER (WHERE l.etapa_desde < (now() AT TIME ZONE 'America/Sao_Paulo') - interval '7 days') parados
+        FROM crm_leads l WHERE {where} GROUP BY trim(l.etapa)"""), p))}
+    cards = await _cards(db, where, p, None, por_etapa)
     nomes = {e["nome"].strip() for e in etapas}
     # etapas que existem nos leads mas não no cadastro (renomeadas/inativas) aparecem no fim
     for nome in contagem:
-        if nome and nome.strip() not in nomes:
+        if nome and nome not in nomes and nome != DESCARTE:
             etapas.append({"nome": nome, "posicao": 999, "tipo": "aberta"})
+    if DESCARTE not in nomes:
+        etapas.append({"nome": DESCARTE, "posicao": 1000, "tipo": "perdido"})
     colunas = []
     for e in etapas:
-        chaves = [k for k in contagem if (k or "").strip() == e["nome"].strip()]
-        n = sum(contagem[k]["n"] for k in chaves)
-        colunas.append({**e, "total": n, "valor": sum(float(contagem[k]["valor"]) for k in chaves),
-                        "cards": [c | {"curso": curso_de(c["sub_origem"])} for c in cards
-                                  if (c["etapa"] or "").strip() == e["nome"].strip()]})
-    return {"funil": dict(funil), "colunas": colunas}
+        c = contagem.get(e["nome"].strip()) or {"n": 0, "valor": 0, "parados": 0}
+        colunas.append({**e, "total": c["n"], "valor": float(c["valor"]), "parados": c["parados"],
+                        "cards": [x for x in cards if (x["etapa"] or "").strip() == e["nome"].strip()]})
+    divergentes_n = (await db.execute(text("""
+        SELECT count(*) FROM crm_leads l WHERE l.funil_id = :f
+          AND (trim(l.etapa) IS DISTINCT FROM trim(l.etapa_exact) OR l.funil_id IS DISTINCT FROM l.funil_exact_id)"""),
+        {"f": funil_id})).scalar()
+    return {"funil": dict(funil), "colunas": colunas, "divergentes": divergentes_n}
+
+
+@r.get("/pipeline/coluna")
+async def pipeline_coluna(funil_id: int, etapa: str, offset: int = 0, q: str | None = None,
+                          sdr: str | None = None, curso: str | None = None, responsavel: int | None = None,
+                          parados: int | None = None, com_reuniao: bool = False, atrasadas: bool = False,
+                          divergentes: bool = False, limite: int = Query(30, le=100),
+                          db: AsyncSession = Depends(get_db), u: Usuario = Depends(usuario_atual)):
+    """Mais cards de uma coluna ("carregar mais")."""
+    where, p = _filtros_pipeline(funil_id, q, sdr, curso, responsavel, parados, com_reuniao, atrasadas, divergentes)
+    return {"cards": await _cards(db, where, p, etapa, limite, offset)}
 
 
 class MoverIn(BaseModel):
     etapa: str
-    motivo: str | None = None
+    motivo: str | None = None     # obrigatório para etapa de perda
+    valor: float | None = None    # opcional para etapa de ganho
 
 
 @r.post("/leads/{lead_id}/etapa")
 async def mover(lead_id: int, dados: MoverIn, db: AsyncSession = Depends(get_db),
                 u: Usuario = Depends(usuario_atual)):
+    """Move a etapa NO CRM. Nunca escreve na Exact (ver models.py, PARALELO x NATIVO)."""
     lead = (await db.execute(text("""
-        SELECT l.id, l.etapa, l.funil_id, f.modo FROM crm_leads l
-        JOIN crm_funis f ON f.id = l.funil_id WHERE l.id = :id"""), {"id": lead_id})).mappings().first()
+        SELECT l.id, l.etapa, l.funil_id, l.etapa_desde, l.etapa_crm_em FROM crm_leads l WHERE l.id = :id"""),
+        {"id": lead_id})).mappings().first()
     if not lead:
         raise HTTPException(404, "Lead não encontrado")
-    if lead["modo"] != "nativo":
-        raise HTTPException(409, "Este funil está em modo espelho: a etapa é movida na Exact.")
-    existe = (await db.execute(text("SELECT tipo FROM crm_etapas WHERE funil_id=:f AND trim(nome)=trim(:n)"),
-                               {"f": lead["funil_id"], "n": dados.etapa})).scalar()
-    if existe is None:
+    etapa = dados.etapa.strip()
+    tipo = "perdido" if etapa == DESCARTE else (await db.execute(text(
+        "SELECT tipo FROM crm_etapas WHERE funil_id=:f AND trim(nome)=:n LIMIT 1"),
+        {"f": lead["funil_id"], "n": etapa})).scalar()
+    if tipo is None:
         raise HTTPException(400, "Etapa não existe neste funil")
+    if (lead["etapa"] or "").strip() == etapa:
+        return {"ok": True, "de": lead["etapa"], "sem_mudanca": True}
+    motivo = (dados.motivo or "").strip() or None
+    if tipo == "perdido" and not motivo:
+        raise HTTPException(400, "Informe o motivo da perda")
     agora = agora_sp()
-    await db.execute(text("UPDATE crm_leads SET etapa=:e, etapa_desde=:a WHERE id=:id"),
-                     {"e": dados.etapa, "a": agora, "id": lead_id})
+    await db.execute(text("""UPDATE crm_leads SET etapa=:e, etapa_desde=:a, etapa_crm_em=:a,
+                             valor_previsto = coalesce(:v, valor_previsto) WHERE id=:id"""),
+                     {"e": etapa, "a": agora, "id": lead_id, "v": dados.valor if tipo == "ganho" else None})
     nid = (await db.execute(text("SELECT coalesce(least(min(id), 0), 0) - 1 FROM crm_lead_etapas"))).scalar()
     await db.execute(text("""
-        INSERT INTO crm_lead_etapas (id, lead_id, de, para, funil_de, funil_para, em, descarte, origem, usuario_id)
-        VALUES (:id, :l, :de, :para, :f, :f, :em, :desc, 'crm', :u)"""),
-        {"id": nid, "l": lead_id, "de": lead["etapa"], "para": dados.etapa, "f": lead["funil_id"],
-         "em": agora, "desc": existe == "perdido", "u": u.id})
-    texto = f"Etapa: {lead['etapa']} → {dados.etapa}" + (f" (motivo: {dados.motivo})" if dados.motivo else "")
-    await db.execute(text("""INSERT INTO crm_atividades (lead_id, tipo, descricao, usuario_id, usuario_nome, criado_em)
-                             VALUES (:l, 'nota', :d, :u, :n, :a)"""),
-                     {"l": lead_id, "d": texto, "u": u.id, "n": u.nome, "a": agora})
+        INSERT INTO crm_lead_etapas (id, lead_id, de, para, funil_de, funil_para, em, descarte, origem,
+                                     usuario_id, motivo, valor)
+        VALUES (:id, :l, :de, :para, :f, :f, :em, :desc, 'crm', :u, :motivo, :valor)"""),
+        {"id": nid, "l": lead_id, "de": (lead["etapa"] or "").strip() or None, "para": etapa, "f": lead["funil_id"],
+         "em": agora, "desc": tipo == "perdido", "u": u.id, "motivo": motivo,
+         "valor": dados.valor if tipo == "ganho" else None})
     await db.commit()
-    return {"ok": True}
+    return {"ok": True, "de": (lead["etapa"] or "").strip(), "para": etapa, "tipo": tipo}
 
 
 # ------------------------------------------------------------------ ficha do lead
@@ -216,7 +269,7 @@ async def ficha(lead_id: int, db: AsyncSession = Depends(get_db), u: Usuario = D
                                                "mktLink", "industry", "leadProducts") if dados.get(k)}
     p = {"id": lead_id, "ch": lead["telefone_chave"] or "__nada__"}
     historico = _linhas(await db.execute(text("""
-        SELECT e.id, e.de, e.para, e.funil_de, e.funil_para, e.em, e.descarte, e.origem, u.name usuario
+        SELECT e.id, e.de, e.para, e.funil_de, e.funil_para, e.em, e.descarte, e.origem, e.motivo, e.valor, u.name usuario
         FROM crm_lead_etapas e LEFT JOIN users u ON u.id = e.usuario_id
         WHERE e.lead_id = :id ORDER BY e.em DESC"""), p))
     reunioes = _linhas(await db.execute(text(

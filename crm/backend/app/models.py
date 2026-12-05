@@ -4,12 +4,15 @@ RELÓGIO ÚNICO: tudo aqui é horário de São Paulo, naive. A Exact manda `regi
 `saleDate`, `createdAt` em UTC (com Z) e `startTime` de reunião em hora de parede (sem Z);
 o sync converte os UTC para SP na entrada, então nada aqui precisa de conversão na leitura.
 
-ESPELHO x NATIVO, por funil (`crm_funis.modo`):
-  * espelho (padrão): a Exact manda. O sync sobrescreve etapa e dados do lead. O CRM não
-    move card, porque a API da Exact não move lead entre etapas do mesmo funil
-    (TESTE_CHANGEFUNNEL_20260824.md).
-  * nativo: o CRM manda na etapa. O sync continua trazendo leads novos e dados de contato,
-    mas não mexe mais em `etapa`. É a chave da virada, funil a funil.
+PARALELO x NATIVO, por funil (`crm_funis.modo`; o valor 'espelho' é o paralelo):
+  * paralelo (padrão, fase de transição): a Exact continua sendo usada e o CRM tem a
+    PRÓPRIA etapa (`crm_leads.etapa`). O CRM nunca escreve etapa na Exact (a API nem
+    permite: TESTE_CHANGEFUNNEL_20260824.md). Regra "o último movimento vale":
+      - lead nunca movido no CRM (`etapa_crm_em` nulo) segue a etapa da Exact;
+      - movido no CRM, fica onde o CRM pôs até a Exact registrar uma transição MAIS NOVA
+        (`etapa_exact_desde > etapa_crm_em`); aí volta a seguir a Exact.
+    `etapa_exact` / `funil_exact_id` guardam sempre o que está na Exact.
+  * nativo: o CRM manda e ignora movimentos da Exact. É a virada final, funil a funil.
 """
 from sqlalchemy import (BigInteger, Boolean, Column, DateTime, Integer, MetaData, Numeric,
                         String, Text, UniqueConstraint, Index)
@@ -92,6 +95,11 @@ class Lead(Base):
     # Campos só do CRM (o sync nunca escreve):
     responsavel_user_id = Column(Integer, index=True)
     valor_previsto = Column(Numeric(12, 2))
+    etapa_crm_em = Column(DateTime)                      # último movimento feito no CRM
+    # Espelho fiel da Exact (o sync sempre escreve):
+    etapa_exact = Column(String(120))
+    funil_exact_id = Column(Integer)
+    etapa_exact_desde = Column(DateTime)
     sincronizado_em = Column(DateTime, server_default=AGORA_SP)
 
 
@@ -109,6 +117,8 @@ class LeadEtapa(Base):
     descarte = Column(Boolean, nullable=False, default=False)
     origem = Column(String(10), nullable=False, default="exact")
     usuario_id = Column(Integer)
+    motivo = Column(String(255))                         # perda registrada no CRM
+    valor = Column(Numeric(12, 2))                       # ganho registrado no CRM
 
 
 class Reuniao(Base):

@@ -86,6 +86,7 @@ def _lead_linha(l: dict) -> dict:
         "telefone1": tel1, "telefone2": l.get("phone2"),
         "telefone_chave": chave_telefone(tel1) or chave_telefone(l.get("phone2")),
         "funil_id": l.get("funnelId"), "etapa": (l.get("stage") or "").strip(),
+        "funil_exact_id": l.get("funnelId"), "etapa_exact": (l.get("stage") or "").strip(),
         "sdr_id": sdr.get("id"),
         "sdr_nome": f"{sdr.get('name') or ''} {sdr.get('lastName') or ''}".strip() or None,
         "origem": (l.get("source") or {}).get("value"),
@@ -98,18 +99,24 @@ def _lead_linha(l: dict) -> dict:
     }
 
 
+_SO_CRM = ("responsavel_user_id", "valor_previsto", "etapa_crm_em", "email")
+
+
 async def _gravar_leads(db, itens: list[dict]) -> list[int]:
-    nativos = {f.id for f in (await db.execute(select(Funil).where(Funil.modo == "nativo"))).scalars()}
-    linhas, linhas_nativas = [], []
-    for l in itens:
-        lin = _lead_linha(l)
-        (linhas_nativas if lin["funil_id"] in nativos else linhas).append(lin)
-    await _upsert(db, Lead, linhas, nao_mexer=("responsavel_user_id", "valor_previsto",
-                                                "etapa_desde", "email"))
-    # Funil nativo: a etapa é do CRM. Lead novo entra com a etapa da Exact; existente não muda.
-    await _upsert(db, Lead, linhas_nativas, nao_mexer=("responsavel_user_id", "valor_previsto",
-                                                        "etapa_desde", "email", "etapa", "funil_id"))
-    return [l["id"] for l in itens]
+    """Lead novo entra com a etapa da Exact. Lead existente: o upsert só atualiza o espelho
+    (`etapa_exact`); quem decide se `etapa` acompanha é `_seguir_exact` (ver models.py)."""
+    linhas = [_lead_linha(l) for l in itens]
+    await _upsert(db, Lead, linhas, nao_mexer=_SO_CRM + ("etapa", "funil_id", "etapa_desde"))
+    ids = [l["id"] for l in linhas]
+    if ids:
+        # nunca movido no CRM: segue a Exact na hora (etapa_desde vem do histórico, depois)
+        await db.execute(text("""
+            UPDATE crm_leads l SET etapa = l.etapa_exact, funil_id = l.funil_exact_id
+            WHERE l.id = ANY(:ids) AND l.etapa_crm_em IS NULL
+              AND (l.etapa IS DISTINCT FROM l.etapa_exact OR l.funil_id IS DISTINCT FROM l.funil_exact_id)
+              AND coalesce(l.funil_id, 0) NOT IN (SELECT id FROM crm_funis WHERE modo = 'nativo')
+        """), {"ids": ids})
+    return ids
 
 
 async def sync_leads(db, carga: bool) -> tuple[int, list[int]]:
@@ -152,14 +159,28 @@ async def _gravar_pipeline(db, itens: list[dict]):
     for i in range(0, len(linhas), 2000):
         await _upsert(db, LeadEtapa, linhas[i:i + 2000])
     if leads:
-        # etapa_desde = última transição da Exact (lead em funil nativo é atualizado pelo CRM)
-        await db.execute(text("""
-            UPDATE crm_leads l SET etapa_desde = x.em
-            FROM (SELECT lead_id, max(em) em FROM crm_lead_etapas
-                  WHERE lead_id = ANY(:ids) GROUP BY lead_id) x
-            WHERE l.id = x.lead_id
-              AND l.funil_id NOT IN (SELECT id FROM crm_funis WHERE modo = 'nativo')
-        """), {"ids": list(leads)})
+        await _seguir_exact(db, list(leads))
+
+
+async def _seguir_exact(db, ids: list[int]):
+    """Aplica 'o último movimento vale' (models.py) depois que o histórico da Exact chegou."""
+    await db.execute(text("""
+        UPDATE crm_leads l SET etapa_exact_desde = x.em
+        FROM (SELECT lead_id, max(em) em FROM crm_lead_etapas
+              WHERE lead_id = ANY(:ids) AND origem = 'exact' GROUP BY lead_id) x
+        WHERE l.id = x.lead_id"""), {"ids": ids})
+    nativos = "coalesce(l.funil_id, 0) NOT IN (SELECT id FROM crm_funis WHERE modo = 'nativo')"
+    # nunca movido no CRM: o tempo na etapa é o da Exact
+    await db.execute(text(f"""
+        UPDATE crm_leads l SET etapa_desde = l.etapa_exact_desde
+        WHERE l.id = ANY(:ids) AND l.etapa_crm_em IS NULL AND {nativos}
+          AND l.etapa_desde IS DISTINCT FROM l.etapa_exact_desde"""), {"ids": ids})
+    # movido no CRM, mas a Exact andou depois: volta a seguir a Exact
+    await db.execute(text(f"""
+        UPDATE crm_leads l SET etapa = l.etapa_exact, funil_id = l.funil_exact_id,
+               etapa_desde = l.etapa_exact_desde, etapa_crm_em = NULL
+        WHERE l.id = ANY(:ids) AND l.etapa_crm_em IS NOT NULL AND {nativos}
+          AND l.etapa_exact_desde > l.etapa_crm_em"""), {"ids": ids})
 
 
 async def sync_etapas(db, carga: bool, ids: list[int]) -> int:
