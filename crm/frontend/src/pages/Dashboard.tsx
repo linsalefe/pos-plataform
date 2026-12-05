@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Bot, CalendarCheck, CalendarPlus, Filter, Handshake, Inbox, LayoutDashboard, MessageSquareReply, Phone, Send, Sparkles, UserX } from "lucide-react";
+import { Bot, CalendarCheck, CalendarPlus, Filter, Handshake, Inbox, LayoutDashboard, MessageSquareReply, Phone, Send, Sparkles, UserX } from "../icons";
 import { api } from "../api";
 import { Cabecalho, useApp } from "../App";
 import { Avatar, brl, Conta, Erro, Esqueleto, hojeISO, Kpi, n, pct } from "../ui";
@@ -29,7 +29,7 @@ const SERIES = [
 function Dica({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="animate-fade rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
+    <div className="animate-fade rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-lift">
       <div className="mb-1 font-semibold text-ink">{label}</div>
       {payload.map((p: any) => (
         <div key={p.dataKey} className="flex items-center justify-between gap-6">
@@ -72,19 +72,21 @@ export default function Dashboard() {
   const k = d?.kpis;
   const coorte = d?.coorte;
   const funilCoorte = coorte ? [
-    { etapa: "Entraram", n: coorte.entradas, cor: "from-brand-500 to-brand-700" },
-    { etapa: "Atendidos", n: coorte.atendidos, cor: "from-brand-400 to-brand-600" },
-    { etapa: "Agendaram", n: coorte.agendaram, cor: "from-sky-400 to-sky-600" },
-    { etapa: "Compareceram", n: coorte.compareceram, cor: "from-emerald-400 to-emerald-600" },
-    { etapa: "Compraram", n: coorte.compraram, cor: "from-accent-400 to-accent-600" },
+    { etapa: "Entraram", n: coorte.entradas, cor: "#2e70a0" },
+    { etapa: "Atendidos", n: coorte.atendidos, cor: "#4f8fbb" },
+    { etapa: "Agendaram", n: coorte.agendaram, cor: "#38bdf8" },
+    { etapa: "Compareceram", n: coorte.compareceram, cor: "#10b981" },
+    { etapa: "Compraram", n: coorte.compraram, cor: "#ff751f" },
   ] : [];
+  const escuro = document.documentElement.dataset.tema === "escuro";
+  const g = { grade: escuro ? "#1f2a3d" : "#e8eaee", eixo: escuro ? "#7a8599" : "#94a3b8", rot: escuro ? "#b4bccb" : "#475569", cursor: escuro ? "#182132" : "#f1f2f4", borda: escuro ? "#111827" : "#fff" };
   const hora = new Date().getHours();
   const saud = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
 
   return (
     <div className="pb-10">
       <Cabecalho titulo={`${saud}, ${usuario.nome.split(" ")[0]}`} sub="Entradas, contatos, reuniões e contratos do período" icone={<LayoutDashboard size={20} />}>
-        <div className="flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="flex max-w-full overflow-x-auto rounded-full bg-slate-100 p-0.5">
           {PRESETS.map(([rot, fn]) => {
             const [de, ate] = fn(); const ativo = f.de === de && f.ate === ate;
             return <button key={rot} onClick={() => setF((x) => ({ ...x, de, ate }))} className={`chip ${ativo ? "chip-on" : ""}`}>{rot}</button>;
@@ -119,14 +121,14 @@ export default function Dashboard() {
       {carregando && !d ? <Esqueleto kpis linhas={3} /> : k && (
         <div className={`space-y-5 px-6 pt-5 transition-opacity duration-300 lg:px-8 ${carregando ? "opacity-50" : ""}`}>
           <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4 min-[1800px]:grid-cols-8">
-            <Kpi rotulo="Entradas (MQL)" valor={k.entradas} sub="leads novos" icone={<Inbox size={16} />} dica="Leads registrados na Exact no período" />
-            <Kpi rotulo="Abordados" valor={k.abordados} cor="violet" sub="msg ou ligação" icone={<Send size={16} />} dica="Leads que receberam mensagem (humano ou NAT) ou ligação no período" />
-            <Kpi rotulo="Atendidos" valor={k.atendidos} cor="blue" icone={<MessageSquareReply size={16} />} sub={k.abordados ? pct(Math.round(1000 * k.atendidos / k.abordados) / 10) + " dos abordados" : ""} dica="Leads que responderam no WhatsApp ou atenderam ligação no período" />
-            <Kpi rotulo="Ligações" valor={k.ligacoes} cor="slate" icone={<Phone size={16} />} sub={`${n(k.ligacoes_atendidas)} atendidas`} dica="Registradas no CRM + Twilio do Hub" />
-            <Kpi rotulo="Agendadas" valor={k.agendadas} cor="blue" icone={<CalendarPlus size={16} />} sub={`${n(k.vigentes)} por acontecer`} dica="Reuniões criadas no período (uma por lead)" />
-            <Kpi rotulo="Compareceram" valor={k.realizadas} cor="green" icone={<CalendarCheck size={16} />} sub={`comparecimento ${pct(k.comparecimento)}`} dica="Reuniões realizadas com início no período" />
-            <Kpi rotulo="No-show" valor={k.noshow} cor="red" icone={<UserX size={16} />} sub={`${n(k.canceladas)} canceladas`} dica="Reuniões que não ocorreram no período" />
-            <Kpi rotulo="Contratos" valor={k.vendas} destaque icone={<Handshake size={16} />} sub={brl(k.valor)} dica={`Ticket médio ${brl(k.ticket)} · conversão reunião→venda ${pct(k.conversao_reuniao)}`} />
+            <Kpi rotulo="Entradas (MQL)" valor={k.entradas} sub="leads novos" icone={<Inbox size={17} weight="duotone" />} dica="Leads registrados na Exact no período" />
+            <Kpi rotulo="Abordados" valor={k.abordados} cor="violet" sub="msg ou ligação" icone={<Send size={17} weight="duotone" />} dica="Leads que receberam mensagem (humano ou NAT) ou ligação no período" />
+            <Kpi rotulo="Atendidos" valor={k.atendidos} cor="blue" icone={<MessageSquareReply size={17} weight="duotone" />} sub={k.abordados ? pct(Math.round(1000 * k.atendidos / k.abordados) / 10) + " dos abordados" : ""} dica="Leads que responderam no WhatsApp ou atenderam ligação no período" />
+            <Kpi rotulo="Ligações" valor={k.ligacoes} cor="slate" icone={<Phone size={17} weight="duotone" />} sub={`${n(k.ligacoes_atendidas)} atendidas`} dica="Registradas no CRM + Twilio do Hub" />
+            <Kpi rotulo="Agendadas" valor={k.agendadas} cor="blue" icone={<CalendarPlus size={17} weight="duotone" />} sub={`${n(k.vigentes)} por acontecer`} dica="Reuniões criadas no período (uma por lead)" />
+            <Kpi rotulo="Compareceram" valor={k.realizadas} cor="green" icone={<CalendarCheck size={17} weight="duotone" />} sub={`comparecimento ${pct(k.comparecimento)}`} dica="Reuniões realizadas com início no período" />
+            <Kpi rotulo="No-show" valor={k.noshow} cor="red" icone={<UserX size={17} weight="duotone" />} sub={`${n(k.canceladas)} canceladas`} dica="Reuniões que não ocorreram no período" />
+            <Kpi rotulo="Contratos" valor={k.vendas} destaque icone={<Handshake size={17} weight="duotone" />} sub={brl(k.valor)} dica={`Ticket médio ${brl(k.ticket)} · conversão reunião→venda ${pct(k.conversao_reuniao)}`} />
           </div>
 
           <div className="stagger grid gap-5 lg:grid-cols-3">
@@ -141,16 +143,16 @@ export default function Dashboard() {
                 <AreaChart data={d.dias.map((x: any) => ({ ...x, dia: x.dia.slice(8, 10) + "/" + x.dia.slice(5, 7) }))} margin={{ left: -18, right: 4, top: 4 }}>
                   <defs>{SERIES.map((s) => (
                     <linearGradient key={s.k} id={`g-${s.k}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={s.cor} stopOpacity={0.28} /><stop offset="100%" stopColor={s.cor} stopOpacity={0} />
+                      <stop offset="0%" stopColor={s.cor} stopOpacity={escuro ? 0.22 : 0.16} /><stop offset="100%" stopColor={s.cor} stopOpacity={0} />
                     </linearGradient>
                   ))}</defs>
-                  <CartesianGrid strokeDasharray="3 6" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="dia" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <Tooltip content={<Dica />} cursor={{ stroke: "#cbd5e1", strokeDasharray: "4 4" }} />
+                  <CartesianGrid strokeDasharray="3 6" stroke={g.grade} vertical={false} />
+                  <XAxis dataKey="dia" tick={{ fontSize: 11, fill: g.eixo }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: g.eixo }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip content={<Dica />} cursor={{ stroke: g.eixo, strokeDasharray: "4 4" }} />
                   {SERIES.filter((s) => !ocultas.includes(s.k)).map((s) => (
-                    <Area key={s.k} type="monotone" dataKey={s.k} name={s.rot} stroke={s.cor} strokeWidth={2.2} fill={`url(#g-${s.k})`}
-                      dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "#fff" }} animationDuration={900} />
+                    <Area key={s.k} type="monotone" dataKey={s.k} name={s.rot} stroke={s.cor} strokeWidth={2} fill={`url(#g-${s.k})`}
+                      dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: g.borda }} animationDuration={900} />
                   ))}
                 </AreaChart>
               </ResponsiveContainer>
@@ -169,8 +171,8 @@ export default function Dashboard() {
                           {i > 0 && ant ? <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">{pct(Math.round(1000 * x.n / ant) / 10)}</span> : null}
                         </span>
                       </div>
-                      <div className="h-7 overflow-hidden rounded-lg bg-slate-100">
-                        <div className={`bar-grow h-full rounded-lg bg-gradient-to-r ${x.cor}`} style={{ width: `${Math.max(2, 100 * x.n / base)}%`, animationDelay: `${0.15 + i * 0.1}s` }} />
+                      <div className="h-6 overflow-hidden rounded-md bg-slate-100">
+                        <div className="bar-grow h-full rounded-md" style={{ background: x.cor, width: `${Math.max(2, 100 * x.n / base)}%`, animationDelay: `${0.15 + i * 0.1}s` }} />
                       </div>
                     </div>
                   );
@@ -190,10 +192,10 @@ export default function Dashboard() {
             <Painel titulo="Por curso" sub="Leads que entraram no período" className="lg:col-span-2">
               <ResponsiveContainer width="100%" height={Math.max(220, Math.min(15, d.cursos.length) * 30)}>
                 <BarChart data={d.cursos.slice(0, 15)} layout="vertical" margin={{ left: 0, right: 8 }} barGap={2}>
-                  <CartesianGrid strokeDasharray="3 6" stroke="#e2e8f0" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <YAxis type="category" dataKey="curso" width={190} tick={{ fontSize: 11, fill: "#475569" }} axisLine={false} tickLine={false} />
-                  <Tooltip content={<Dica />} cursor={{ fill: "#f1f5f9" }} />
+                  <CartesianGrid strokeDasharray="3 6" stroke={g.grade} horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 11, fill: g.eixo }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis type="category" dataKey="curso" width={190} tick={{ fontSize: 11, fill: g.rot }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<Dica />} cursor={{ fill: g.cursor }} />
                   <Bar dataKey="entradas" name="Entradas" fill="#2e70a0" radius={[0, 4, 4, 0]} animationDuration={900} />
                   <Bar dataKey="agendaram" name="Agendaram" fill="#38bdf8" radius={[0, 4, 4, 0]} animationDuration={900} />
                   <Bar dataKey="compraram" name="Compraram" fill="#ff751f" radius={[0, 4, 4, 0]} animationDuration={900} />
@@ -201,17 +203,16 @@ export default function Dashboard() {
               </ResponsiveContainer>
             </Painel>
             <div className="space-y-5">
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 via-brand-700 to-ink p-5 text-white shadow-lift">
-                <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 animate-float rounded-full bg-white/10 blur-2xl" />
-                <div className="relative flex items-center gap-2">
-                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/15"><Bot size={17} /></span>
-                  <div><h3 className="text-sm font-semibold">NAT</h3><p className="text-[11px] text-white/60">assistente de IA</p></div>
-                  <Sparkles size={15} className="ml-auto text-accent-400" />
+              <div className="card p-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="ico h-8 w-8 bg-violet-50 text-violet-700"><Bot size={17} weight="duotone" /></span>
+                  <div><h3 className="text-sm font-semibold text-ink">NAT</h3><p className="text-[11px] text-slate-500">assistente de IA</p></div>
+                  <Sparkles size={15} weight="fill" className="ml-auto text-violet-700" />
                 </div>
-                <div className="relative mt-4 grid grid-cols-2 gap-3">
+                <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
                   {[[k.nat.conversas, "qualificações iniciadas"], [k.nat.transferidas, "passadas para humano"], [k.nat.agendou_sozinho, "reuniões pela LP/NAT"], [k.nat.mensagens, "mensagens da IA"]].map(([v, r]) => (
-                    <div key={r} className="rounded-xl bg-white/10 p-2.5 ring-1 ring-white/10">
-                      <div className="text-xl font-bold tabular-nums"><Conta valor={v} /></div><div className="text-[11px] leading-tight text-white/70">{r}</div>
+                    <div key={r} className="bg-surface p-3">
+                      <div className="font-display text-xl font-semibold tabular-nums text-ink"><Conta valor={v} /></div><div className="text-[11px] leading-tight text-slate-500">{r}</div>
                     </div>
                   ))}
                 </div>
@@ -224,8 +225,8 @@ export default function Dashboard() {
             <Painel titulo="Onde estão hoje os leads que entraram no período">
               <div className="stagger flex flex-wrap gap-2">
                 {d.etapas.map((e: any) => (
-                  <div key={e.nome} className={`card-hover min-w-24 rounded-xl border px-3 py-2.5 text-center ${e.tipo === "ganho" ? "border-emerald-200 bg-emerald-50" : e.tipo === "perdido" ? "border-red-100 bg-red-50/70" : "border-slate-200 bg-slate-50/70"}`}>
-                    <div className="text-xl font-bold tabular-nums text-ink"><Conta valor={e.n} /></div><div className="text-[11px] text-slate-600">{e.nome.trim()}</div>
+                  <div key={e.nome} className={`min-w-24 rounded-lg border px-3 py-2.5 text-center ${e.tipo === "ganho" ? "border-emerald-500/30 bg-emerald-50" : e.tipo === "perdido" ? "border-red-500/20 bg-red-50" : "border-line bg-slate-50"}`}>
+                    <div className="font-display text-xl font-semibold tabular-nums text-ink"><Conta valor={e.n} /></div><div className="text-[11px] text-slate-600">{e.nome.trim()}</div>
                   </div>
                 ))}
               </div>
@@ -248,7 +249,7 @@ function Tabela({ titulo, sub, cols, linhas, semAvatar }: { titulo: string; sub?
           <tbody>
             {linhas.length === 0 && <tr><td className="td py-6 text-center text-slate-400" colSpan={cols.length}>Nada no período</td></tr>}
             {linhas.map((l, i) => (
-              <tr key={i} className="hover:bg-brand-50/40">
+              <tr key={i} className="hover:bg-slate-50">
                 {l.map((v, j) => <td key={j} className={`td ${j ? "text-right tabular-nums text-slate-600" : "font-medium"}`}>
                   {j === 0 && !semAvatar ? <span className="flex items-center gap-2 whitespace-nowrap"><Avatar nome={v} tam={7} />{v}</span> : v}
                 </td>)}

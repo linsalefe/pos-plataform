@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRightLeft, Bot, CalendarDays, Clock, ExternalLink, FileText, Globe, ListPlus, Mail, MessageCircle, Phone, PhoneCall, Plus, StickyNote, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Bot, CalendarDays, Clock, ExternalLink, FileText, Globe, ListPlus, Mail, MessageCircle, Phone, PhoneCall, Plus, StickyNote, Trophy } from "../icons";
 import { api } from "../api";
 import { useApp } from "../App";
 import { Avatar, Badge, brl, desde, dt, Erro, Modal, tel, TIPO_REUNIAO, Vazio } from "../ui";
@@ -10,7 +10,7 @@ const RES: Record<string, [string, string]> = { atendeu: ["Atendeu", "green"], n
 const TIPO_AT: Record<string, [string, any]> = { ligacao: ["Ligação", Phone], whatsapp: ["WhatsApp", MessageCircle], email: ["E-mail", Mail], nota: ["Nota", StickyNote] };
 
 const PONTO: Record<string, [any, string]> = {
-  atividade: [PhoneCall, "bg-brand-100 text-brand-700"],
+  atividade: [PhoneCall, "bg-brand-100 text-brand-600"],
   etapa: [ArrowRightLeft, "bg-slate-100 text-slate-600"],
   reuniao: [CalendarDays, "bg-sky-100 text-sky-700"],
   venda: [Trophy, "bg-accent-100 text-accent-600"],
@@ -63,55 +63,51 @@ export default function LeadFicha() {
 
   return (
     <div className="pb-10">
-      {/* topo */}
-      <div className="px-6 pt-6 lg:px-8">
-        <button className="group mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition hover:text-brand-700" onClick={() => nav(-1)}>
-          <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-0.5" />Voltar
-        </button>
-        <div className="card relative overflow-hidden">
-          <div className="relative h-20 overflow-hidden bg-gradient-to-r from-ink via-brand-800 to-brand-600">
-            <div className="absolute inset-0 opacity-10 [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
-            <div className="absolute -right-10 -top-16 h-40 w-40 rounded-full bg-accent-500/30 blur-3xl" />
-          </div>
-          <div className="relative flex flex-wrap items-end justify-between gap-4 px-6 pb-5">
-            <div className="flex items-end gap-4">
-              <div className="-mt-7 animate-pop rounded-full ring-4 ring-white"><Avatar nome={l.nome} tam={12} /></div>
-              <div className="pt-3">
-                <h1 className="text-2xl font-bold tracking-tight text-ink">{l.nome}</h1>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                  <span>{l.curso}</span>
-                  <Badge cor="blue">{funil?.nome.trim()} › {l.etapa?.trim()}</Badge>
-                  <span className="flex items-center gap-1 text-xs text-slate-400"><Clock size={12} />há {desde(l.etapa_desde || l.registrado_em)} na etapa</span>
-                  {difExact && <Badge cor="orange">na Exact: {l.etapa_exact.trim()}</Badge>}
-                </div>
+      {/* topo: cabeçalho limpo (estilo Attio), sem banner */}
+      <div className="border-b border-line bg-surface px-6 pb-0 pt-5 lg:px-8">
+        <div className="mb-4 flex items-center gap-1.5 text-xs text-slate-500">
+          <button className="inline-flex items-center gap-1 transition hover:text-ink" onClick={() => nav(-1)}><ArrowLeft size={13} />Voltar</button>
+          <span className="text-slate-300">/</span><span>{funil?.nome.trim()}</span>
+          <span className="text-slate-300">/</span><span className="truncate text-ink">{l.nome}</span>
+        </div>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar nome={l.nome} tam={12} />
+            <div className="min-w-0">
+              <h1 className="truncate text-[26px] font-semibold leading-tight tracking-tight text-ink">{l.nome}</h1>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-slate-500">
+                <span className="text-slate-600">{l.curso}</span>
+                <Badge cor={l.etapa === "Descartado" ? "red" : "blue"}>{l.etapa?.trim()}</Badge>
+                <span className="flex items-center gap-1"><Clock size={13} />há {desde(l.etapa_desde || l.registrado_em)} na etapa</span>
+                {difExact && <Badge cor="orange">na Exact: {l.etapa_exact.trim()}</Badge>}
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {fone && <a className="btn-s" href={`tel:+${fone55}`}><Phone size={15} />Ligar</a>}
-              {d.hub_url
-                ? <a className="btn-s hover:!border-emerald-300 hover:!bg-emerald-50 hover:!text-emerald-700" target="_blank" href={d.hub_url} title="Abrir a conversa no Hub"><MessageCircle size={15} />WhatsApp</a>
-                : fone && <a className="btn-s hover:!border-emerald-300 hover:!bg-emerald-50 hover:!text-emerald-700" target="_blank" href={`https://wa.me/${fone55}`} title="Ainda não há conversa no Hub: abre o WhatsApp"><MessageCircle size={15} />WhatsApp</a>}
-              <button className="btn-s" onClick={() => setModal("tarefa")}><ListPlus size={15} />Tarefa</button>
-              <button className="btn-s" onClick={() => setModal("etapa")}><ArrowRightLeft size={15} />Mover etapa</button>
-              {l.link_publico && <a className="btn-s" target="_blank" href={l.link_publico}><ExternalLink size={15} />Exact</a>}
-              <button className="btn-a" onClick={() => setModal("atividade")}><Plus size={16} />Registrar contato</button>
-            </div>
           </div>
-          {etapasFunil.length > 0 && idxEtapa >= 0 && (
-            <div className="flex gap-1 overflow-x-auto px-6 pb-5">
-              {etapasFunil.filter((e) => e.tipo === "aberta" || e.nome.trim() === l.etapa?.trim()).map((e, i) => {
-                const atual = e.nome.trim() === l.etapa?.trim();
-                const antes = etapasFunil.indexOf(e) < idxEtapa;
-                return (
-                  <div key={e.nome} className="min-w-20 flex-1" title={e.nome.trim()}>
-                    <div className={`h-1.5 rounded-full ${atual ? (e.tipo === "perdido" ? "bg-red-400" : e.tipo === "ganho" ? "bg-emerald-500" : "bg-accent-500") : antes ? "bg-brand-500" : "bg-slate-200"} bar-grow`} style={{ animationDelay: `${i * 0.05}s` }} />
-                    <div className={`mt-1 truncate text-[10px] ${atual ? "font-semibold text-ink" : "text-slate-400"}`}>{e.nome.trim()}</div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {fone && <a className="btn-s" href={`tel:+${fone55}`}><Phone size={15} />Ligar</a>}
+            {d.hub_url
+              ? <a className="btn-s" target="_blank" href={d.hub_url} title="Abrir a conversa no Hub"><MessageCircle size={15} weight="fill" className="text-emerald-600" />WhatsApp</a>
+              : fone && <a className="btn-s" target="_blank" href={`https://wa.me/${fone55}`} title="Ainda não há conversa no Hub: abre o WhatsApp"><MessageCircle size={15} weight="fill" className="text-emerald-600" />WhatsApp</a>}
+            <button className="btn-s" onClick={() => setModal("tarefa")}><ListPlus size={15} />Tarefa</button>
+            <button className="btn-s" onClick={() => setModal("etapa")}><ArrowRightLeft size={15} />Mover</button>
+            {l.link_publico && <a className="btn-s" target="_blank" href={l.link_publico} title="Abrir na Exact"><ExternalLink size={15} /></a>}
+            <button className="btn-a" onClick={() => setModal("atividade")}><Plus size={15} weight="bold" />Registrar contato</button>
+          </div>
         </div>
+        {etapasFunil.length > 0 && idxEtapa >= 0 && (
+          <div className="mt-5 flex gap-1 overflow-x-auto pb-4 [scrollbar-width:none]">
+            {etapasFunil.filter((e) => e.tipo === "aberta" || e.nome.trim() === l.etapa?.trim()).map((e, i) => {
+              const atual = e.nome.trim() === l.etapa?.trim();
+              const antes = etapasFunil.indexOf(e) < idxEtapa;
+              return (
+                <div key={e.nome} className="min-w-20 flex-1" title={e.nome.trim()}>
+                  <div className={`h-1 rounded-full ${atual ? (e.tipo === "perdido" ? "bg-red-500" : e.tipo === "ganho" ? "bg-emerald-500" : "bg-accent-500") : antes ? "bg-brand-500" : "bg-slate-200"} bar-grow`} style={{ animationDelay: `${i * 0.04}s` }} />
+                  <div className={`mt-1.5 truncate text-[10.5px] ${atual ? "font-semibold text-ink" : antes ? "text-slate-500" : "text-slate-400"}`}>{e.nome.trim()}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="grid gap-5 px-6 pt-5 lg:grid-cols-3 lg:px-8">
@@ -142,9 +138,9 @@ export default function LeadFicha() {
 
           {d.nat && (
             <div className="card overflow-hidden">
-              <div className="flex items-center gap-2 bg-gradient-to-r from-violet-600 to-brand-700 px-5 py-3 text-white">
-                <Bot size={17} /><h3 className="text-sm font-semibold">Qualificação da NAT</h3>
-                {d.nat.etapa && <span className="ml-auto rounded-full bg-white/20 px-2 py-0.5 text-[11px]">{d.nat.etapa}</span>}
+              <div className="flex items-center gap-2.5 border-b border-line px-5 py-3">
+                <span className="ico h-7 w-7 bg-violet-50 text-violet-700"><Bot size={16} weight="duotone" /></span><h3 className="text-sm font-semibold text-ink">Qualificação da NAT</h3>
+                {d.nat.etapa && <span className="ml-auto"><Badge cor="violet">{d.nat.etapa}</Badge></span>}
               </div>
               <div className="px-5 py-3 text-sm">
                 <Campo r="Formação" v={d.nat.formacao} />
@@ -164,10 +160,10 @@ export default function LeadFicha() {
         </div>
 
         <div className="lg:col-span-2">
-          <div className="mb-4 inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
             {ABAS.map(([k, r, c]) => (
-              <button key={k} onClick={() => setAba(k)} className={`chip flex items-center gap-1.5 ${aba === k ? "chip-on" : ""}`}>
-                {r}{c !== undefined && <span className={`rounded-full px-1.5 text-[10px] ${aba === k ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{c}</span>}
+              <button key={k} onClick={() => setAba(k)} className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition ${aba === k ? "border-accent-500 font-medium text-ink" : "border-transparent text-slate-500 hover:text-ink"}`}>
+                {r}{c !== undefined && <span className="rounded-md bg-slate-100 px-1.5 text-[10.5px] tabular-nums text-slate-500">{c}</span>}
               </button>
             ))}
           </div>
@@ -176,13 +172,13 @@ export default function LeadFicha() {
             {aba === "linha" && (
               linha.length === 0 ? <div className="card"><Vazio icone={<FileText size={20} />} titulo="Sem eventos ainda" sub="Registre o primeiro contato com o lead." /></div> : (
                 <div className="relative space-y-3 pl-11">
-                  <div className="absolute bottom-2 left-[17px] top-2 w-px bg-gradient-to-b from-brand-200 via-slate-200 to-transparent" />
+                  <div className="absolute bottom-2 left-[15px] top-2 w-px bg-line" />
                   {linha.map((x: any, i) => {
                     const [Ic, cls] = PONTO[x.tipo];
                     return (
                       <div key={i} className="relative animate-rise" style={{ animationDelay: `${Math.min(i, 12) * 0.03}s` }}>
-                        <span className={`absolute -left-11 top-2 grid h-9 w-9 place-items-center rounded-full ring-4 ring-paper ${cls}`}><Ic size={15} /></span>
-                        <div className="card card-hover p-3.5 text-sm">
+                        <span className={`absolute -left-11 top-2.5 grid h-8 w-8 place-items-center rounded-full ring-4 ring-paper ${cls}`}><Ic size={15} weight="duotone" /></span>
+                        <div className="card p-3.5 text-sm">
                           <div className="mb-1 text-[11px] font-medium text-slate-400">{dt(x.em)}</div>
                           {x.tipo === "atividade" && <>
                             <div className="flex flex-wrap items-center gap-2"><b>{TIPO_AT[x.a.tipo]?.[0]}</b>{x.a.resultado && <Badge cor={RES[x.a.resultado]?.[1]}>{RES[x.a.resultado]?.[0]}</Badge>}<span className="text-xs text-slate-400">por {x.a.usuario_nome}</span>{x.a.exact_timeline && <Badge>na Exact</Badge>}</div>
@@ -203,17 +199,17 @@ export default function LeadFicha() {
 
             {aba === "whats" && (
               <div className="card overflow-hidden">
-                <div className="flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3">
+                <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-3">
                   <div className="flex items-center gap-2.5"><Avatar nome={l.nome} tam={8} /><div><div className="text-sm font-semibold">{l.nome}</div><div className="text-xs text-slate-500">{l.telefone1}</div></div></div>
                   {d.hub_url && <a className="btn-s text-xs" target="_blank" href={d.hub_url}>Responder pelo Hub<ExternalLink size={13} /></a>}
                 </div>
-                <div className="max-h-[65vh] space-y-2 overflow-y-auto bg-[#efeae2] p-4 [background-image:radial-gradient(rgba(11,29,53,.05)_1px,transparent_1px)] [background-size:16px_16px]">
+                <div className="max-h-[65vh] space-y-2 overflow-y-auto bg-slate-50 p-4 [background-image:radial-gradient(var(--t-line)_1px,transparent_1px)] [background-size:16px_16px]">
                   {d.mensagens.length === 0 && <Vazio icone={<MessageCircle size={20} />} titulo="Nenhuma conversa no Hub" sub="Não há mensagens com este telefone." />}
                   {[...d.mensagens].reverse().map((m: any, i: number, arr: any[]) => {
                     const sai = m.direction === "outbound"; const ia = m.sent_by_ai || m.nat_etapa;
                     return (
                       <div key={m.id} className={`flex animate-rise ${sai ? "justify-end" : ""}`} style={{ animationDelay: `${Math.max(0, i - arr.length + 12) * 0.025}s` }}>
-                        <div className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-sm ${sai ? (ia ? "rounded-tr-md bg-violet-100" : "rounded-tr-md bg-[#d9fdd3]") : "rounded-tl-md bg-white"}`}>
+                        <div className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-sm ${sai ? (ia ? "rounded-tr-md bg-violet-100 text-ink" : "rounded-tr-md bg-emerald-100 text-ink") : "rounded-tl-md border border-line bg-surface text-ink"}`}>
                           <div className="whitespace-pre-wrap break-words">{m.content || `[${m.message_type}]`}</div>
                           <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-slate-500">{sai ? (ia ? <><Bot size={10} />NAT · </> : (m.enviado_por ? m.enviado_por + " · " : "")) : ""}{dt(m.timestamp)}</div>
                         </div>
@@ -228,7 +224,7 @@ export default function LeadFicha() {
               <div className="card overflow-hidden">
                 <table className="w-full"><thead><tr>{["Quando", "Status", "Consultora", "Agendou", "Criada"].map((c) => <th key={c} className="th">{c}</th>)}</tr></thead>
                   <tbody>{d.reunioes.map((r: any) => (
-                    <tr key={r.id} className="hover:bg-brand-50/40"><td className="td font-medium">{dt(r.inicio)}</td><td className="td"><Badge cor={TIPO_REUNIAO[r.tipo]?.[1]}>{TIPO_REUNIAO[r.tipo]?.[0] || r.tipo}</Badge></td>
+                    <tr key={r.id} className="hover:bg-slate-50"><td className="td font-medium">{dt(r.inicio)}</td><td className="td"><Badge cor={TIPO_REUNIAO[r.tipo]?.[1]}>{TIPO_REUNIAO[r.tipo]?.[0] || r.tipo}</Badge></td>
                       <td className="td">{r.consultora_nome}</td><td className="td">{r.sdr_nome}</td><td className="td text-slate-500">{dt(r.criada_em)}</td></tr>
                   ))}{d.reunioes.length === 0 && <tr><td colSpan={5}><Vazio icone={<CalendarDays size={20} />} titulo="Nenhuma reunião" /></td></tr>}</tbody></table>
               </div>

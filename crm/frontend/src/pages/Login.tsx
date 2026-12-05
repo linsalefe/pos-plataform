@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, CalendarCheck2, LineChart, Lock, Mail, MessageCircle } from "lucide-react";
+import { ArrowRight, CalendarCheck2, LineChart, Lock, Mail, MessageCircle } from "../icons";
 import { api, setToken, Usuario } from "../api";
 
 export default function Login({ onEntrar }: { onEntrar: (u: Usuario) => void }) {
@@ -18,16 +18,15 @@ export default function Login({ onEntrar }: { onEntrar: (u: Usuario) => void }) 
   return (
     <div className="grid min-h-screen bg-paper lg:grid-cols-[1.1fr_1fr]">
       {/* lado da marca */}
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-ink via-brand-950 to-brand-800 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -left-24 top-1/4 h-96 w-96 animate-float rounded-full bg-brand-500/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-0 h-80 w-80 animate-float rounded-full bg-accent-500/20 blur-3xl [animation-delay:-4s]" />
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]" />
+      <div className="relative hidden overflow-hidden bg-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_30%_40%,black,transparent_75%)]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-accent-500" />
 
         <img src="/logo-cenat-branca.png" alt="CENAT" className="relative h-10 w-auto animate-rise self-start" />
 
         <div className="relative max-w-md">
           <div className="animate-rise text-xs font-semibold uppercase tracking-[0.2em] text-accent-400 [animation-delay:.1s]">CRM Comercial</div>
-          <h1 className="mt-3 animate-rise text-4xl font-bold leading-tight tracking-tight [animation-delay:.18s]">
+          <h1 className="mt-3 animate-rise text-4xl font-semibold leading-tight tracking-tight [animation-delay:.18s]">
             Cada lead, cada conversa e cada contrato em um só lugar.
           </h1>
           <p className="mt-4 animate-rise text-base text-white/70 [animation-delay:.26s]">
@@ -36,7 +35,7 @@ export default function Login({ onEntrar }: { onEntrar: (u: Usuario) => void }) 
           <div className="mt-10 space-y-3">
             {[[LineChart, "Indicadores do time em tempo real"], [MessageCircle, "Conversa do WhatsApp na ficha do lead"], [CalendarCheck2, "Agenda, no-show e comparecimento"]].map(([Ic, t]: any, i) => (
               <div key={t} className="flex animate-rise items-center gap-3 text-sm text-white/85" style={{ animationDelay: `${0.36 + i * 0.08}s` }}>
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur"><Ic size={17} className="text-accent-400" /></span>{t}
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/[0.07] ring-1 ring-white/10"><Ic size={18} weight="duotone" className="text-accent-400" /></span>{t}
               </div>
             ))}
           </div>
@@ -48,8 +47,8 @@ export default function Login({ onEntrar }: { onEntrar: (u: Usuario) => void }) 
       {/* formulário */}
       <div className="flex items-center justify-center p-6">
         <form key={tremer} onSubmit={enviar} className={`w-full max-w-sm animate-page-in ${tremer ? "[animation:shake_.4s]" : ""}`}>
-          <img src="/logo-cenat.png" alt="CENAT" className="mb-10 h-9 w-auto lg:hidden" />
-          <h2 className="text-2xl font-bold tracking-tight text-ink">Bem-vindo de volta</h2>
+          <img src="/logo-cenat.png" alt="CENAT" className="mb-10 h-9 w-auto lg:hidden dark:hidden" /><img src="/logo-cenat-branca.png" alt="CENAT" className="mb-10 hidden h-9 w-auto dark:block lg:!hidden" />
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">Bem-vindo de volta</h2>
           <p className="mt-1 text-sm text-slate-500">Entre com o mesmo e-mail e senha do Hub.</p>
 
           <label className="mt-8 block text-xs font-semibold text-slate-600">E-mail</label>

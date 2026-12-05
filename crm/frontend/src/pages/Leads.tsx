@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarClock, ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Search, Users } from "../icons";
 import { api } from "../api";
 import { Cabecalho, useApp } from "../App";
 import { Avatar, desde, dt, Erro, n, Vazio } from "../ui";
@@ -52,7 +52,7 @@ export default function Leads() {
           <option value="">Qualquer responsável</option>
           {meta.usuarios.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
         </select>
-        <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 py-0.5">
+        <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-surface px-2 py-0.5">
           <span className="text-xs text-slate-500">Entrada</span>
           <input type="date" className="inp border-0 px-1 shadow-none focus:shadow-none" value={f.de || ""} onChange={(e) => set("de", e.target.value)} />
           <span className="text-xs text-slate-400">→</span>
@@ -99,7 +99,7 @@ export default function Leads() {
             <span className="text-slate-500">Mostrando {n((pagina - 1) * 50 + 1)}–{n(Math.min(pagina * 50, d.total))} de {n(d.total)}</span>
             <div className="flex items-center gap-2">
               <button className="btn-s" disabled={pagina <= 1} onClick={() => set("pagina", String(pagina - 1))}><ChevronLeft size={15} />Anterior</button>
-              <span className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">{pagina} / {paginas}</span>
+              <span className="rounded-lg bg-surface px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">{pagina} / {paginas}</span>
               <button className="btn-s" disabled={pagina >= paginas} onClick={() => set("pagina", String(pagina + 1))}>Próxima<ChevronRight size={15} /></button>
             </div>
           </div>

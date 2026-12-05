@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CheckCircle2, Video } from "lucide-react";
+import { CalendarDays, CheckCircle2, Video } from "../icons";
 import { api } from "../api";
 import { Cabecalho, useApp } from "../App";
 import { Avatar, Badge, Erro, hojeISO, TIPO_REUNIAO, Vazio } from "../ui";
@@ -28,7 +28,7 @@ export default function Agenda() {
   return (
     <div className="pb-10">
       <Cabecalho titulo="Agenda de reuniões" icone={<CalendarDays size={20} />} sub={d ? `${d.itens.length} reuniões no período` : "Carregando…"}>
-        <div className="flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="flex max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-surface p-1 shadow-sm">
           {atalhos.map(([r, a, b]) => <button key={r} className={`chip ${de === a && ate === b ? "chip-on" : ""}`} onClick={() => { setDe(a); setAte(b); }}>{r}</button>)}
         </div>
         <input type="date" className="inp" value={de} onChange={(e) => setDe(e.target.value)} />
@@ -48,7 +48,7 @@ export default function Agenda() {
           const data = new Date(dia + "T12:00"); const ehHoje = dia === hoje;
           return (
             <div key={dia} className="flex animate-rise gap-4" style={{ animationDelay: `${di * 0.06}s` }}>
-              <div className={`sticky top-4 flex h-[4.5rem] w-16 shrink-0 flex-col items-center justify-center self-start rounded-2xl ${ehHoje ? "bg-gradient-to-br from-accent-400 to-accent-600 text-white shadow-lg shadow-accent-500/30" : "card"}`}>
+              <div className={`sticky top-4 flex h-[4.5rem] w-16 shrink-0 flex-col items-center justify-center self-start rounded-2xl ${ehHoje ? "bg-accent-500 text-white" : "card"}`}>
                 <span className={`text-[10px] font-semibold uppercase tracking-wide ${ehHoje ? "text-white/80" : "text-slate-400"}`}>{DIAS[data.getDay()].slice(0, 3)}</span>
                 <span className="text-2xl font-bold leading-none">{dia.slice(8, 10)}</span>
                 <span className={`text-[10px] ${ehHoje ? "text-white/80" : "text-slate-400"}`}>{MESES[data.getMonth()]}</span>
@@ -72,7 +72,7 @@ export default function Agenda() {
                         <div className="text-slate-400">agendou: {r.sdr_nome || "—"}</div>
                       </div>
                       <div className="flex w-48 flex-wrap items-center justify-end gap-1">
-                        {r.link && <a href={r.link} target="_blank" className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 opacity-0 transition hover:bg-white hover:text-brand-600 group-hover:opacity-100" title="Abrir link da reunião"><Video size={15} /></a>}
+                        {r.link && <a href={r.link} target="_blank" className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 opacity-0 transition hover:bg-surface hover:text-brand-600 group-hover:opacity-100" title="Abrir link da reunião"><Video size={15} /></a>}
                         <Badge cor={TIPO_REUNIAO[r.tipo]?.[1]}>{TIPO_REUNIAO[r.tipo]?.[0] || r.tipo}</Badge>
                         {r.confirmado_em && r.tipo === "Vigente" && <Badge cor="green"><CheckCircle2 size={11} />confirmou</Badge>}
                       </div>

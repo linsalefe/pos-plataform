@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlarmClock, CalendarClock, CheckCheck, CheckSquare, Inbox, ListTodo, Plus, Sun } from "lucide-react";
+import { AlarmClock, CalendarClock, CheckCheck, CheckSquare, Inbox, ListTodo, Plus, Sun } from "../icons";
 import { api } from "../api";
 import { Cabecalho, useApp } from "../App";
 import { Erro, Vazio } from "../ui";
@@ -19,15 +19,15 @@ export default function Tarefas() {
   return (
     <div className="pb-10">
       <Cabecalho titulo="Tarefas" icone={<CheckSquare size={20} />} sub="Retornos, follow-ups e pendências do time">
-        <button onClick={() => setMinhas(!minhas)} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600 shadow-sm">
+        <button onClick={() => setMinhas(!minhas)} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-surface px-3 py-1.5 text-sm text-slate-600 shadow-sm">
           <span className={`relative h-5 w-9 rounded-full transition-colors duration-300 ${minhas ? "bg-brand-600" : "bg-slate-300"}`}>
-            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all duration-300 ${minhas ? "left-[18px]" : "left-0.5"}`} />
+            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-surface shadow transition-all duration-300 ${minhas ? "left-[18px]" : "left-0.5"}`} />
           </span>Só as minhas
         </button>
         <button className="btn-a" onClick={() => setNova(true)}><Plus size={16} />Nova tarefa</button>
       </Cabecalho>
       <div className="px-6 pt-3 lg:px-8">
-        <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-surface p-1 shadow-sm">
           {ABAS.map(([k, r, Ic]) => (
             <button key={k} onClick={() => setAba(k)} className={`chip flex items-center gap-1.5 ${aba === k ? "chip-on" : ""} ${k === "atrasadas" && aba !== k ? "text-red-600" : ""}`}><Ic size={14} />{r}</button>
           ))}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Cabecalho, useApp } from "../App";
-import { RefreshCw, Settings, Shuffle } from "lucide-react";
+import { RefreshCw, Settings, Shuffle } from "../icons";
 import { Badge, dt, n } from "../ui";
 
 export default function Config() {
@@ -59,7 +59,7 @@ export default function Config() {
               <tr key={m.user_id} className={`hover:bg-brand-50/40 ${m.ativo ? "" : "text-slate-400"}`}>
                 <td className="td"><div className="font-medium">{m.nome}</div><div className="text-xs text-slate-400">{m.papel || "—"}</div></td>
                 <td className="td"><button onClick={() => membro(m.user_id, { ativo: !m.ativo })} className={`relative h-6 w-11 rounded-full transition ${m.ativo ? "bg-emerald-500" : "bg-slate-200"}`} title={m.ativo ? "Tirar da roleta" : "Colocar na roleta"}>
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${m.ativo ? "left-[22px]" : "left-0.5"}`} /></button></td>
+                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow transition-all ${m.ativo ? "left-[22px]" : "left-0.5"}`} /></button></td>
                 <td className="td"><select className="inp !py-1 text-xs" disabled={!m.ativo} value={m.peso} onChange={(e) => membro(m.user_id, { peso: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((p) => <option key={p} value={p}>{p}</option>)}</select></td>
                 <td className="td text-right tabular-nums">{n(m.recebidos)}</td>
                 <td className="td text-xs">{m.ultimo_em ? dt(m.ultimo_em) : "—"}</td>

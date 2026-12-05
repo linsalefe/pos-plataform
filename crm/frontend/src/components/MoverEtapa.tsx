@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trophy, XCircle } from "lucide-react";
+import { Trophy, XCircle } from "../icons";
 import { useApp } from "../App";
 import { Modal } from "../ui";
 

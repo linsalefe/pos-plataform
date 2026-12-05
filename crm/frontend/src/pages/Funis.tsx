@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Columns3, Eye, EyeOff, GripVertical, Info, Plus, Trophy, Workflow, XCircle } from "lucide-react";
+import { Columns3, Eye, EyeOff, GripVertical, Info, Plus, Trophy, Workflow, XCircle } from "../icons";
 import { api } from "../api";
 import { Cabecalho, useApp } from "../App";
 import { Badge, Modal, n } from "../ui";
 
 const TIPOS: Record<string, [string, string]> = {
-  aberta: ["Em andamento", "border-slate-200 bg-white text-slate-600"],
+  aberta: ["Em andamento", "border-slate-200 bg-surface text-slate-600"],
   ganho: ["Ganho", "border-emerald-200 bg-emerald-50 text-emerald-700"],
   perdido: ["Perda", "border-red-200 bg-red-50 text-red-700"],
 };
@@ -69,9 +69,9 @@ export default function Funis() {
         <div className="card h-fit overflow-hidden p-1.5">
           {funis.map((f) => (
             <button key={f.id} onClick={() => setSp({ f: String(f.id) })}
-              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${f.id === fid ? "bg-brand-700 text-white shadow" : "hover:bg-slate-50"} ${!f.ativo && f.id !== fid ? "text-slate-400" : ""}`}>
+              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${f.id === fid ? "bg-slate-100 font-medium text-ink" : "text-slate-600 hover:bg-slate-50"} ${!f.ativo && f.id !== fid ? "text-slate-400" : ""}`}>
               <span className="truncate font-medium">{f.nome.trim()}</span>
-              <span className={`shrink-0 text-[11px] tabular-nums ${f.id === fid ? "text-white/70" : "text-slate-400"}`}>{f.ativo ? n(f.leads) : "inativo"}</span>
+              <span className={`shrink-0 text-[11px] tabular-nums text-slate-400`}>{f.ativo ? n(f.leads) : "inativo"}</span>
             </button>
           ))}
         </div>
@@ -119,7 +119,7 @@ export default function Funis() {
                       className={`group flex flex-wrap items-center gap-3 px-4 py-2.5 transition ${arr === e.id ? "opacity-40" : "hover:bg-brand-50/40"}`}>
                       <GripVertical size={16} className="cursor-grab text-slate-300 group-hover:text-slate-500" />
                       <span className="w-5 text-xs tabular-nums text-slate-400">{i + 1}</span>
-                      <input key={e.nome} className="inp min-w-48 flex-1 !border-transparent !bg-transparent font-medium text-ink hover:!border-slate-200 focus:!border-brand-400 focus:!bg-white"
+                      <input key={e.nome} className="inp min-w-48 flex-1 !border-transparent !bg-transparent font-medium text-ink hover:!border-slate-200 focus:!border-brand-400 focus:!bg-surface"
                         defaultValue={e.nome.trim()}
                         onBlur={(ev) => ev.target.value.trim() && ev.target.value.trim() !== e.nome.trim() ? salvarEtapa(e.id, { nome: ev.target.value }, "Etapa renomeada") : (ev.target.value = e.nome.trim())}
                         onKeyDown={(ev) => ev.key === "Enter" && (ev.target as HTMLInputElement).blur()} />
