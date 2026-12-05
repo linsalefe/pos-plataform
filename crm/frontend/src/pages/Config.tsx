@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Cabecalho, useApp } from "../App";
+import { RefreshCw, Settings } from "lucide-react";
 import { Badge, dt, n } from "../ui";
 
 export default function Config() {
@@ -15,14 +16,14 @@ export default function Config() {
 
   return (
     <div>
-      <Cabecalho titulo="Configurações" />
-      <div className="grid gap-5 p-6 xl:grid-cols-2">
+      <Cabecalho titulo="Configurações" icone={<Settings size={20} />} sub="Funis, equipe e sincronização com a Exact" />
+      <div className="stagger grid gap-5 px-6 pb-10 pt-5 lg:px-8 xl:grid-cols-2">
         <div className="card overflow-hidden">
-          <div className="p-4"><h3 className="font-semibold">Funis</h3>
+          <div className="p-5"><h3 className="font-semibold text-ink">Funis</h3>
             <p className="text-xs text-slate-500"><b>Espelho</b>: a Exact manda na etapa (padrão). <b>Nativo</b>: o CRM passa a mandar na etapa e os cards ficam arrastáveis; a Exact continua trazendo leads novos.</p></div>
           <table className="w-full"><thead><tr><th className="th">Funil</th><th className="th text-right">Leads</th><th className="th">Modo</th></tr></thead>
             <tbody>{meta.funis.map((f) => (
-              <tr key={f.id}><td className="td">{f.nome.trim()} {!f.ativo && <Badge>inativo</Badge>}</td><td className="td text-right tabular-nums">{n(f.leads)}</td>
+              <tr key={f.id} className="hover:bg-brand-50/40"><td className="td">{f.nome.trim()} {!f.ativo && <Badge>inativo</Badge>}</td><td className="td text-right tabular-nums">{n(f.leads)}</td>
                 <td className="td"><select className="inp" value={f.modo} onChange={(e) => {
                   if (e.target.value === "nativo" && !confirm(`Passar "${f.nome.trim()}" para NATIVO? A partir daí, mudanças de etapa feitas na Exact deixam de aparecer aqui para leads que já existem.`)) return;
                   funil(f.id, { modo: e.target.value });
@@ -31,10 +32,10 @@ export default function Config() {
         </div>
 
         <div className="card overflow-hidden">
-          <div className="p-4"><h3 className="font-semibold">Equipe</h3><p className="text-xs text-slate-500">Ligue cada usuário da Exact ao login do Hub/CRM e defina o papel (aparece nos relatórios e filtros).</p></div>
+          <div className="p-5"><h3 className="font-semibold text-ink">Equipe</h3><p className="text-xs text-slate-500">Ligue cada usuário da Exact ao login do Hub/CRM e defina o papel (aparece nos relatórios e filtros).</p></div>
           <table className="w-full"><thead><tr><th className="th">Exact</th><th className="th">Papel</th><th className="th">Login</th></tr></thead>
             <tbody>{meta.vendedores.filter((v) => v.ativo).map((v) => (
-              <tr key={v.id}><td className="td"><div className="font-medium">{v.nome}</div><div className="text-xs text-slate-500">{v.email}</div></td>
+              <tr key={v.id} className="hover:bg-brand-50/40"><td className="td"><div className="font-medium">{v.nome}</div><div className="text-xs text-slate-500">{v.email}</div></td>
                 <td className="td"><select className="inp" value={v.papel} onChange={(e) => vend(v.id, { papel: e.target.value })}>
                   {["sdr", "consultora", "ia", "gestao", "outro"].map((p) => <option key={p} value={p}>{p}</option>)}</select></td>
                 <td className="td"><select className="inp" value={v.user_id || ""} onChange={(e) => vend(v.id, { user_id: e.target.value ? Number(e.target.value) : null })}>
@@ -42,9 +43,9 @@ export default function Config() {
             ))}</tbody></table>
         </div>
 
-        <div className="card p-4 xl:col-span-2">
+        <div className="card p-5 xl:col-span-2">
           <div className="mb-3 flex items-center justify-between">
-            <div><h3 className="font-semibold">Sincronização com a Exact</h3><p className="text-xs text-slate-500">Automática a cada 10 minutos. {sync?.rodando && <b className="text-indigo-600">Rodando agora…</b>}</p></div>
+            <div><h3 className="font-semibold text-ink">Sincronização com a Exact</h3><p className="text-xs text-slate-500">Automática a cada 10 minutos. {sync?.rodando && <b className="inline-flex items-center gap-1 text-brand-600"><RefreshCw size={12} className="animate-spin" />Rodando agora…</b>}</p></div>
             <div className="flex gap-2">
               <button className="btn-s" disabled={sync?.rodando} onClick={() => api("/sync", { method: "POST" }).then(carregarSync)}>Sincronizar agora</button>
               <button className="btn-s" disabled={sync?.rodando} onClick={() => confirm("Recarregar TUDO da Exact? Leva alguns minutos.") && api("/sync", { method: "POST", params: { carga: true } }).then(carregarSync)}>Carga completa</button>
