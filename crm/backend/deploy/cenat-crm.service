@@ -1,0 +1,14 @@
+[Unit]
+Description=CRM Comercial CENAT (FastAPI :8002)
+After=network.target postgresql.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/pos-plataform/crm/backend
+ExecStart=/home/ubuntu/pos-plataform/crm/backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8002 --workers 1
+Restart=always
+RestartSec=5
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target
