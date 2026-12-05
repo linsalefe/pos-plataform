@@ -106,6 +106,16 @@ async def _gravar_leads(db, itens: list[dict]) -> list[int]:
     """Lead novo entra com a etapa da Exact. Lead existente: o upsert só atualiza o espelho
     (`etapa_exact`); quem decide se `etapa` acompanha é `_seguir_exact` (ver models.py)."""
     linhas = [_lead_linha(l) for l in itens]
+    # Lead criado só no CRM (Exact fora do ar na hora do cadastro) que apareceu agora na Exact:
+    # funde no id da Exact antes do upsert, para não virar dois.
+    from .entrada import nativo_do_telefone, trocar_id
+    novos = {x for (x,) in (await db.execute(text(
+        "SELECT unnest(CAST(:ids AS bigint[])) EXCEPT SELECT id FROM crm_leads"), {"ids": [l["id"] for l in linhas]})).all()}
+    for lin in linhas:
+        if lin["id"] in novos:
+            nativo = await nativo_do_telefone(db, lin["telefone_chave"])
+            if nativo:
+                await trocar_id(db, nativo, lin["id"])
     await _upsert(db, Lead, linhas, nao_mexer=_SO_CRM + ("etapa", "funil_id", "etapa_desde"))
     ids = [l["id"] for l in linhas]
     if ids:

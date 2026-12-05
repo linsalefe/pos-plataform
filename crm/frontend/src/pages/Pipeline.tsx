@@ -9,6 +9,7 @@ import { Cabecalho, useApp } from "../App";
 import { Avatar, brl, desde, dt, Erro, n, tel } from "../ui";
 import { ConfirmarEtapa, DESCARTE } from "../components/MoverEtapa";
 import { NovaAtividade, NovaTarefa } from "./LeadFicha";
+import { abrirWhats } from "../components/whats";
 
 type Card = any;
 type Coluna = { nome: string; tipo: string; total: number; valor: number; parados: number; cards: Card[] };
@@ -273,7 +274,7 @@ function CardLead({ l, tipoColuna, atraso, arrastando, onDragStart, onDragEnd, o
       </div>
       {/* ações rápidas */}
       <div onClick={parar} className="absolute bottom-1.5 right-2 flex translate-y-1 gap-0.5 rounded-lg bg-white/95 p-0.5 opacity-0 shadow-md ring-1 ring-slate-200 backdrop-blur transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
-        {fone && <a href={`https://wa.me/${fone55}`} target="_blank" title="WhatsApp" className="grid h-7 w-7 place-items-center rounded-md text-emerald-600 hover:bg-emerald-50"><MessageCircle size={14} /></a>}
+        {fone && <button title="Conversa no Hub" onClick={() => abrirWhats(l.id, fone55)} className="grid h-7 w-7 place-items-center rounded-md text-emerald-600 hover:bg-emerald-50"><MessageCircle size={14} /></button>}
         <button title="Registrar contato" onClick={() => onAcao("atividade")} className="grid h-7 w-7 place-items-center rounded-md text-brand-600 hover:bg-brand-50"><PhoneCall size={14} /></button>
         <button title="Nova tarefa" onClick={() => onAcao("tarefa")} className="grid h-7 w-7 place-items-center rounded-md text-slate-600 hover:bg-slate-100"><ListPlus size={14} /></button>
         <button title="Mover etapa" onClick={() => onAcao("mover")} className="grid h-7 w-7 place-items-center rounded-md text-slate-600 hover:bg-slate-100"><ArrowRightLeft size={14} /></button>

@@ -28,6 +28,9 @@ class Settings:
     # bem abaixo disso: uma requisição a cada EXACT_INTERVALO_S segundos.
     EXACT_INTERVALO_S: float = float(os.getenv("EXACT_INTERVALO_S", "1.5"))
 
+    FUNIL_PADRAO: int = int(os.getenv("CRM_FUNIL_PADRAO", "18535"))      # Pós-graduação
+    ENTRADA_TOKEN: str = os.getenv("CRM_ENTRADA_TOKEN", "")               # POST /api/entrada/lead
+    ENTRADA_LP: bool = _bool("CRM_ENTRADA_LP", True)                      # lê agendamentos do Hub
     SYNC_LIGADO: bool = _bool("CRM_SYNC_LIGADO", True)
     SYNC_MINUTOS: int = int(os.getenv("CRM_SYNC_MINUTOS", "10"))
 

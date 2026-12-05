@@ -5,7 +5,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import api, dash, sync
+from . import api, dash, entrada, sync
 from .config import get_settings
 from sqlalchemy import text
 
@@ -40,10 +40,12 @@ _tarefas: list = []
 async def _subir():
     async with engine.begin() as c:
         await c.run_sync(Base.metadata.create_all)   # só as crm_* (metadata própria)
-        for sql in _MIGRACOES:
+        for sql in _MIGRACOES + entrada.MIGRACOES:
             await c.execute(text(sql))
     if settings.SYNC_LIGADO:
         _tarefas.append(asyncio.create_task(sync.laco()))
+    if settings.ENTRADA_LP:
+        _tarefas.append(asyncio.create_task(entrada.laco()))
 
 
 @app.get("/api/saude")

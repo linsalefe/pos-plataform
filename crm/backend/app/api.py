@@ -1,12 +1,12 @@
 """Rotas do CRM: meta, leads, pipeline, ficha do lead, atividades, tarefas, reuniões, config."""
 from datetime import date, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import exact, sync
+from . import entrada, exact, sync
 from .auth import Usuario, login, so_admin, usuario_atual
 from .config import get_settings
 from .db import get_db
@@ -145,7 +145,7 @@ def _filtros_pipeline(funil_id, q, sdr, curso, responsavel, parados, com_reuniao
         w.append("""EXISTS (SELECT 1 FROM crm_tarefas t WHERE t.lead_id = l.id AND t.status = 'aberta'
                     AND t.vence_em < (now() AT TIME ZONE 'America/Sao_Paulo'))""")
     if divergentes:
-        w.append("(trim(l.etapa) IS DISTINCT FROM trim(l.etapa_exact) OR l.funil_id IS DISTINCT FROM l.funil_exact_id)")
+        w.append("l.etapa_exact IS NOT NULL AND (trim(l.etapa) IS DISTINCT FROM trim(l.etapa_exact) OR l.funil_id IS DISTINCT FROM l.funil_exact_id)")
     return " AND ".join(w), p
 
 
@@ -193,7 +193,7 @@ async def pipeline(funil_id: int, q: str | None = None, sdr: str | None = None,
         colunas.append({**e, "total": c["n"], "valor": float(c["valor"]), "parados": c["parados"],
                         "cards": [x for x in cards if (x["etapa"] or "").strip() == e["nome"].strip()]})
     divergentes_n = (await db.execute(text("""
-        SELECT count(*) FROM crm_leads l WHERE l.funil_id = :f
+        SELECT count(*) FROM crm_leads l WHERE l.funil_id = :f AND l.etapa_exact IS NOT NULL
           AND (trim(l.etapa) IS DISTINCT FROM trim(l.etapa_exact) OR l.funil_id IS DISTINCT FROM l.funil_exact_id)"""),
         {"f": funil_id})).scalar()
     return {"funil": dict(funil), "colunas": colunas, "divergentes": divergentes_n}
@@ -256,7 +256,7 @@ async def mover(lead_id: int, dados: MoverIn, db: AsyncSession = Depends(get_db)
 @r.get("/leads/{lead_id}")
 async def ficha(lead_id: int, db: AsyncSession = Depends(get_db), u: Usuario = Depends(usuario_atual)):
     lead = (await db.execute(text(f"""
-        SELECT {_COLS_LEAD}, l.telefone2, l.telefone_chave, l.cidade, l.estado, l.link_mkt, f.modo,
+        SELECT {_COLS_LEAD}, l.telefone2, l.telefone_chave, l.cidade, l.estado, l.link_mkt, f.modo, l.extras,
                l.dados FROM crm_leads l
         LEFT JOIN crm_funis f ON f.id = l.funil_id LEFT JOIN users u ON u.id = l.responsavel_user_id
         WHERE l.id = :id"""), {"id": lead_id})).mappings().first()
@@ -308,7 +308,27 @@ async def ficha(lead_id: int, db: AsyncSession = Depends(get_db), u: Usuario = D
             "tarefas": tarefas, "atividades": atividades, "mensagens": mensagens,
             "ligacoes": ligacoes, "agendamentos": agendamentos,
             "nat": dict(nat) if nat else None, "contato": dict(contato) if contato else None,
-            "hub_url": "https://hub.cenatdata.online/conversations" if contato else None}
+            "hub_url": _url_hub(contato["wa_id"]) if contato else None}
+
+
+HUB_CONVERSAS = "https://hub.cenatdata.online/conversations"
+
+
+def _url_hub(wa_id: str) -> str:
+    from urllib.parse import quote
+    return f"{HUB_CONVERSAS}?wa={quote(wa_id)}"
+
+
+@r.get("/leads/{lead_id}/hub")
+async def lead_hub(lead_id: int, db: AsyncSession = Depends(get_db), u: Usuario = Depends(usuario_atual)):
+    """Conversa do lead no Hub (para o botão de WhatsApp do pipeline, que não carrega o wa_id)."""
+    ch = (await db.execute(text("SELECT telefone_chave FROM crm_leads WHERE id = :id"), {"id": lead_id})).scalar()
+    if not ch:
+        return {"url": None}
+    wa = (await db.execute(text(f"""
+        SELECT wa_id FROM contacts WHERE {chave_sql('wa_id')} = :ch
+        ORDER BY updated_at DESC NULLS LAST LIMIT 1"""), {"ch": ch})).scalar()
+    return {"url": _url_hub(wa) if wa else None}
 
 
 class LeadPatch(BaseModel):
@@ -524,3 +544,32 @@ async def sync_agora(carga: bool = False, u: Usuario = Depends(so_admin)):
         return {"ok": False, "motivo": "já está rodando"}
     asyncio.create_task(sync.rodar(carga))
     return {"ok": True}
+
+
+# ------------------------------------------------------------------ entrada de leads (outras fontes)
+class EntradaIn(BaseModel):
+    nome: str
+    telefone: str
+    email: str | None = None
+    curso: str | None = None          # subSource, ex. "Pos TEA V3"
+    origem: str | None = None         # ex. "Landing Page", "Rd Marketing"
+    funil_id: int | None = None
+    ref: str | None = None            # id do cadastro na fonte (idempotência)
+    fonte: str = "api"
+    extras: dict | None = None
+
+
+@r.post("/entrada/lead")
+async def entrada_lead(dados: EntradaIn, x_crm_token: str | None = Header(None), db: AsyncSession = Depends(get_db)):
+    """Recebe um lead de qualquer fonte, sem passar pela Exact. Protegido por CRM_ENTRADA_TOKEN."""
+    import hmac, uuid
+    if not settings.ENTRADA_TOKEN or not hmac.compare_digest(x_crm_token or "", settings.ENTRADA_TOKEN):
+        raise HTTPException(401, "Token inválido")
+    if len("".join(ch for ch in dados.telefone if ch.isdigit())) < 10:
+        raise HTTPException(400, "Telefone inválido")
+    r_ = await entrada.receber(db, fonte=dados.fonte[:30], ref=(dados.ref or uuid.uuid4().hex)[:80], nome=dados.nome,
+                               telefone=dados.telefone, email=dados.email, sub_origem=dados.curso,
+                               origem=dados.origem, funil_id=dados.funil_id, extras=dados.extras,
+                               descricao=f"Entrou pelo CRM ({dados.fonte})" + (f" · {curso_de(dados.curso)}" if dados.curso else ""))
+    await db.commit()
+    return r_

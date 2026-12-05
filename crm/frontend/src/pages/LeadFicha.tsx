@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRightLeft, Bot, CalendarDays, Clock, ExternalLink, FileText, ListPlus, Mail, MessageCircle, Phone, PhoneCall, Plus, StickyNote, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Bot, CalendarDays, Clock, ExternalLink, FileText, Globe, ListPlus, Mail, MessageCircle, Phone, PhoneCall, Plus, StickyNote, Trophy } from "lucide-react";
 import { api } from "../api";
 import { useApp } from "../App";
 import { Avatar, Badge, brl, desde, dt, Erro, Modal, tel, TIPO_REUNIAO, Vazio } from "../ui";
@@ -15,6 +15,7 @@ const PONTO: Record<string, [any, string]> = {
   reuniao: [CalendarDays, "bg-sky-100 text-sky-700"],
   venda: [Trophy, "bg-accent-100 text-accent-600"],
   twilio: [Phone, "bg-violet-100 text-violet-700"],
+  entrada: [Globe, "bg-accent-100 text-accent-600"],
 };
 
 export default function LeadFicha() {
@@ -48,7 +49,7 @@ export default function LeadFicha() {
   const patch = (body: any) => api(`/leads/${id}`, { method: "PATCH", body }).then(carregar);
 
   const linha = [
-    ...d.atividades.map((a: any) => ({ em: a.criado_em, tipo: "atividade", a })),
+    ...d.atividades.map((a: any) => ({ em: a.criado_em, tipo: a.tipo === "entrada" ? "entrada" : "atividade", a })),
     ...d.historico.map((h: any) => ({ em: h.em, tipo: "etapa", h })),
     ...d.reunioes.map((r: any) => ({ em: r.criada_em, tipo: "reuniao", r })),
     ...d.vendas.map((v: any) => ({ em: v.data, tipo: "venda", v })),
@@ -84,7 +85,9 @@ export default function LeadFicha() {
             </div>
             <div className="flex flex-wrap gap-2">
               {fone && <a className="btn-s" href={`tel:+${fone55}`}><Phone size={15} />Ligar</a>}
-              {fone && <a className="btn-s hover:!border-emerald-300 hover:!bg-emerald-50 hover:!text-emerald-700" target="_blank" href={`https://wa.me/${fone55}`}><MessageCircle size={15} />WhatsApp</a>}
+              {d.hub_url
+                ? <a className="btn-s hover:!border-emerald-300 hover:!bg-emerald-50 hover:!text-emerald-700" target="_blank" href={d.hub_url} title="Abrir a conversa no Hub"><MessageCircle size={15} />WhatsApp</a>
+                : fone && <a className="btn-s hover:!border-emerald-300 hover:!bg-emerald-50 hover:!text-emerald-700" target="_blank" href={`https://wa.me/${fone55}`} title="Ainda não há conversa no Hub: abre o WhatsApp"><MessageCircle size={15} />WhatsApp</a>}
               <button className="btn-s" onClick={() => setModal("tarefa")}><ListPlus size={15} />Tarefa</button>
               <button className="btn-s" onClick={() => setModal("etapa")}><ArrowRightLeft size={15} />Mover etapa</button>
               {l.link_publico && <a className="btn-s" target="_blank" href={l.link_publico}><ExternalLink size={15} />Exact</a>}
@@ -117,7 +120,7 @@ export default function LeadFicha() {
             <Campo r="Origem" v={[l.origem, l.sub_origem].filter(Boolean).join(" › ")} />
             <Campo r="SDR (Exact)" v={l.sdr_nome} />
             <Campo r="Entrou em" v={dt(l.registrado_em)} />
-            <Campo r="ID Exact" v={l.id} />
+            <Campo r={l.id >= 9e9 ? "ID (só no CRM)" : "ID Exact"} v={l.id} />
             <div className="mt-4 grid grid-cols-2 gap-2">
               <label className="text-xs font-medium text-slate-500">Responsável no CRM
                 <select className="inp mt-1 w-full" value={l.responsavel_user_id || ""} onChange={(e) => patch({ responsavel_user_id: e.target.value ? Number(e.target.value) : null })}>
@@ -127,6 +130,12 @@ export default function LeadFicha() {
                 <input className="inp mt-1 w-full" type="number" defaultValue={l.valor_previsto || ""} onBlur={(e) => patch({ valor_previsto: e.target.value ? Number(e.target.value) : null })} /></label>
             </div>
           </Bloco>
+
+          {l.extras && Object.keys(l.extras).length > 0 && (
+            <Bloco titulo="Formulário da landing page">
+              {Object.entries(l.extras).map(([k, v]) => <Campo key={k} r={k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())} v={String(v ?? "")} />)}
+            </Bloco>
+          )}
 
           {d.nat && (
             <div className="card overflow-hidden">
@@ -179,6 +188,7 @@ export default function LeadFicha() {
                           {x.tipo === "etapa" && <div>{x.h.de ? <><span className="text-slate-500">{x.h.de.trim()}</span> → </> : "Entrou em "}<b>{x.h.para?.trim()}</b> {x.h.descarte && <Badge cor="red">descarte</Badge>}{x.h.motivo && <span className="text-slate-500">· {x.h.motivo}</span>}{x.h.valor && <Badge cor="green">{brl(x.h.valor)}</Badge>} <span className="text-xs text-slate-400">{x.h.origem === "crm" ? `no CRM por ${x.h.usuario || ""}` : "na Exact"}</span></div>}
                           {x.tipo === "reuniao" && <div className="flex flex-wrap items-center gap-1.5">Reunião marcada para <b>{dt(x.r.inicio)}</b> com {x.r.consultora_nome || "—"} <Badge cor={TIPO_REUNIAO[x.r.tipo]?.[1]}>{TIPO_REUNIAO[x.r.tipo]?.[0] || x.r.tipo}</Badge> <span className="text-xs text-slate-400">por {x.r.sdr_nome || "—"}</span></div>}
                           {x.tipo === "venda" && <div><b className="text-accent-600">Venda</b> de <b>{brl(x.v.valor)}</b> · {x.v.consultora_nome}</div>}
+                          {x.tipo === "entrada" && <div><span className="text-slate-700">{x.a.descricao}</span> <span className="text-xs text-slate-400">· {x.a.usuario_nome}</span></div>}
                           {x.tipo === "twilio" && <div>Ligação pelo Hub ({x.c.user_name || "—"}) <Badge cor={x.c.status === "completed" ? "green" : "amber"}>{x.c.status === "completed" ? `${x.c.duration || 0}s` : x.c.status}</Badge></div>}
                         </div>
                       </div>
