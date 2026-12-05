@@ -5,7 +5,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import api, dash, entrada, funis, sync
+from . import api, dash, entrada, funis, roleta, sync
 from .config import get_settings
 from sqlalchemy import text
 
@@ -34,6 +34,7 @@ if settings.ORIGENS_CORS:
 app.include_router(api.r)
 app.include_router(dash.r)
 app.include_router(funis.r)
+app.include_router(roleta.r)
 _tarefas: list = []
 
 
@@ -41,7 +42,7 @@ _tarefas: list = []
 async def _subir():
     async with engine.begin() as c:
         await c.run_sync(Base.metadata.create_all)   # só as crm_* (metadata própria)
-        for sql in _MIGRACOES + entrada.MIGRACOES + funis.MIGRACOES:
+        for sql in _MIGRACOES + entrada.MIGRACOES + funis.MIGRACOES + roleta.MIGRACOES:
             await c.execute(text(sql))
     if settings.SYNC_LIGADO:
         _tarefas.append(asyncio.create_task(sync.laco()))

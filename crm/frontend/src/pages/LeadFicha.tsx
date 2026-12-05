@@ -121,7 +121,7 @@ export default function LeadFicha() {
             <Campo r="E-mail" v={l.email} />
             <Campo r="Cidade" v={[l.cidade, l.estado].filter(Boolean).join(" / ")} />
             <Campo r="Origem" v={[l.origem, l.sub_origem].filter(Boolean).join(" › ")} />
-            <Campo r="SDR (Exact)" v={l.sdr_nome} />
+            <Campo r={l.id >= 9e9 ? "SDR (roleta do CRM)" : "SDR (Exact)"} v={l.sdr_nome} />
             <Campo r="Entrou em" v={dt(l.registrado_em)} />
             <Campo r={l.id >= 9e9 ? "ID (só no CRM)" : "ID Exact"} v={l.id} />
             <div className="mt-4 grid grid-cols-2 gap-2">

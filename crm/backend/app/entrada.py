@@ -117,6 +117,9 @@ async def receber(db, *, fonte: str, ref: str, nome: str, telefone: str, email: 
                 VALUES (:id, :l, NULL, :para, NULL, :f, :em, false, 'crm')"""),
                 {"id": nid, "l": lead_id, "para": etapa, "f": funil_id, "em": em})
         resultado = "criado_exact" if exact_id else "criado"
+        if not exact_id:   # da Exact, o SDR vem de lá; nativo, a roleta escolhe
+            from .roleta import distribuir
+            await distribuir(db, lead_id)
     else:
         # lead que já existe: completa o que o formulário trouxe e a Exact não tem
         await db.execute(text("""
